@@ -16,6 +16,7 @@ import { Badge, Button, Card, Icon, ListRow, MetricGrid, MetricTile, Screen, Sec
 import { useAnalyses } from '@/data/hooks';
 import { countryName, flag } from '@/domain/reference';
 import type { PortfolioSummary, UpcomingItem, ValuePoint } from '@/domain/portfolio';
+import { OPPORTUNITY_STATUSES } from '@/domain/types';
 import { usePortfolio } from '@/features/portfolio/usePortfolio';
 import { useFormat } from '@/hooks/useFormat';
 import { useTranslation } from '@/i18n';
@@ -387,6 +388,8 @@ function AllocationWidget({
   );
 }
 
+const ACTIVE_STAGES: ReadonlySet<string> = new Set(['negotiating', 'offer_submitted', 'due_diligence']);
+
 function PipelineWidget({ statuses }: { readonly statuses: readonly string[] }) {
   const { t } = useTranslation();
   const { spacing } = useTheme();
@@ -395,14 +398,15 @@ function PipelineWidget({ statuses }: { readonly statuses: readonly string[] }) 
     for (const s of statuses) m.set(s, (m.get(s) ?? 0) + 1);
     return m;
   }, [statuses]);
-  const stages = ['researching', 'shortlisted', 'offer_made', 'purchased'] as const;
+  // Only stages that hold something, in pipeline order, so nine stages stay readable.
+  const stages = OPPORTUNITY_STATUSES.filter((s) => (counts.get(s) ?? 0) > 0);
   return (
     <Section title={t('home.savedOpportunities')} actionLabel={t('common.viewAll')} onAction={() => router.push('/saved')}>
       <Card onPress={() => router.push('/saved')} accessibilityLabel={t('home.savedOpportunities')}>
         <Text variant="headline">{t('home.opportunitiesCount', { count: statuses.length })}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: spacing.sm }}>
           {stages.map((s) => (
-            <Badge key={s} label={`${t(`opportunityStatus.${s}`)} · ${counts.get(s) ?? 0}`} tone={s === 'shortlisted' ? 'accent' : 'neutral'} />
+            <Badge key={s} label={`${t(`opportunityStatus.${s}`)} · ${counts.get(s) ?? 0}`} tone={ACTIVE_STAGES.has(s) ? 'accent' : 'neutral'} />
           ))}
         </View>
       </Card>

@@ -6,13 +6,14 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-import type {
-  CostTemplate,
-  Property,
-  PropertyDocument,
-  SavedAnalysis,
-  Transaction,
-  Valuation,
+import {
+  normalizeOpportunityStatus,
+  type CostTemplate,
+  type Property,
+  type PropertyDocument,
+  type SavedAnalysis,
+  type Transaction,
+  type Valuation,
 } from '@/domain/types';
 
 import type { DataRepository } from './repository';
@@ -132,7 +133,7 @@ const toAnalysis = (r: Row): SavedAnalysis => ({
   priceKind: r.price_kind as SavedAnalysis['priceKind'],
   inputs: r.inputs as SavedAnalysis['inputs'],
   provenance: (r.provenance as SavedAnalysis['provenance']) ?? {},
-  status: r.status as SavedAnalysis['status'],
+  status: normalizeOpportunityStatus(String(r.status)),
   notes: str(r.notes),
   createdAt: String(r.created_at),
   updatedAt: String(r.updated_at),

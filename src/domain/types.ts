@@ -127,8 +127,31 @@ export interface PropertyDocument {
   readonly createdAt: IsoDateTime;
 }
 
-export const OPPORTUNITY_STATUSES = ['researching', 'shortlisted', 'offer_made', 'purchased', 'rejected'] as const;
+/** Investment pipeline stages, in order (product requirements §16). */
+export const OPPORTUNITY_STATUSES = [
+  'discovered',
+  'under_review',
+  'contacted_agent',
+  'viewing_scheduled',
+  'negotiating',
+  'offer_submitted',
+  'due_diligence',
+  'purchased',
+  'rejected',
+] as const;
 export type OpportunityStatus = (typeof OPPORTUNITY_STATUSES)[number];
+
+/** Stages used before the nine-stage pipeline, mapped for data saved on a device by an earlier build. */
+const LEGACY_STATUSES: Readonly<Record<string, OpportunityStatus>> = {
+  researching: 'discovered',
+  shortlisted: 'under_review',
+  offer_made: 'offer_submitted',
+};
+
+export function normalizeOpportunityStatus(status: string): OpportunityStatus {
+  if ((OPPORTUNITY_STATUSES as readonly string[]).includes(status)) return status as OpportunityStatus;
+  return LEGACY_STATUSES[status] ?? 'discovered';
+}
 
 /** A saved property investment analysis (an "opportunity" before purchase). */
 export interface SavedAnalysis {

@@ -54,8 +54,8 @@ function seed() {
     transactions: [],
     documents: [{ id: 'd1', propertyId: 'p1', name: 'Deed', kind: 'title_deed', storagePath: 'local:file:///deed.pdf', createdAt: stamp }],
     analyses: [
-      { id: 'a1', name: 'First', status: 'researching', createdAt: stamp, updatedAt: stamp } as never,
-      { id: 'a2', name: 'Second', status: 'researching', createdAt: stamp, updatedAt: stamp } as never,
+      { id: 'a1', name: 'First', status: 'discovered', createdAt: stamp, updatedAt: stamp } as never,
+      { id: 'a2', name: 'Second', status: 'discovered', createdAt: stamp, updatedAt: stamp } as never,
     ],
     costTemplates: [{ id: 't1', name: 'Portugal', acquisition: {}, operatingExpenses: {}, createdAt: stamp }],
   });

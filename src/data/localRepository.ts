@@ -5,7 +5,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
-import type { CostTemplate, Property, PropertyDocument, SavedAnalysis, Transaction, Valuation } from '@/domain/types';
+import { normalizeOpportunityStatus, type CostTemplate, type Property, type PropertyDocument, type SavedAnalysis, type Transaction, type Valuation } from '@/domain/types';
 import { persistStorage } from '@/lib/storage';
 
 import { newId, nowIso } from './ids';
@@ -29,7 +29,19 @@ export const useLocalData = create<LocalData & { replace(data: Partial<LocalData
       replace: (data) => set(data),
       clear: () => set(EMPTY),
     }),
-    { name: 'propora.local-data', storage: persistStorage, version: 1 },
+    {
+      name: 'propora.local-data',
+      storage: persistStorage,
+      version: 2,
+      // v2: nine-stage opportunity pipeline. Earlier stages are mapped, never dropped.
+      migrate: (persisted, version) => {
+        const data = (persisted ?? {}) as Partial<LocalData>;
+        if (version < 2 && data.analyses) {
+          data.analyses = data.analyses.map((a) => ({ ...a, status: normalizeOpportunityStatus(a.status) }));
+        }
+        return data as LocalData & { replace(data: Partial<LocalData>): void; clear(): void };
+      },
+    },
   ),
 );
 

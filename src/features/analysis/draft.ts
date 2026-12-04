@@ -137,7 +137,7 @@ export function newDraft(args: { currency: string; reportingCurrency: string; co
     propertyType: 'apartment',
     country: args.country,
     priceKind: 'asking',
-    status: 'researching',
+    status: 'discovered',
     provenance: { vacancyRate: 'assumption' },
     currency: args.currency,
     vacancyRate: '0.05',
