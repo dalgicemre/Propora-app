@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { TextInput, View, type KeyboardTypeOptions, type TextInputProps } from 'react-native';
+import { Platform, TextInput, View, type KeyboardTypeOptions, type TextInputProps } from 'react-native';
 
 import { useLocale } from '@/hooks/useLocale';
 import { amountToInput, fractionToPercentInput, parseLocaleNumber, percentInputToFraction } from '@/lib/format';
@@ -72,6 +72,9 @@ export function TextField({ label, hint, error, prefix, suffix, accessory, testI
             fontSize: 16,
             paddingVertical: spacing.md,
             fontVariant: ['tabular-nums'],
+            // The rounded container shows focus with its accent border; drop the
+            // browser's rectangular outline on web so there is one clear indicator.
+            ...(Platform.OS === 'web' ? { outlineStyle: 'solid' as const, outlineWidth: 0 } : null),
           }}
         />
         {suffix ? (

@@ -47,7 +47,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     predictiveBackGestureEnabled: false,
   },
   web: {
-    output: 'static',
+    // Single-page app: every screen shows the user's own on-device data, so
+    // pre-rendered HTML would only differ from the first client render.
+    output: 'single',
     favicon: brand.assets.favicon,
   },
   plugins: [
