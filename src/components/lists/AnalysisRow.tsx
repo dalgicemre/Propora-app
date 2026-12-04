@@ -2,12 +2,14 @@ import { router } from 'expo-router';
 import { useMemo } from 'react';
 import { View } from 'react-native';
 
-import { Badge, ListRow, Text } from '@/components/ui';
+import { ListRow, Text } from '@/components/ui';
 import type { SavedAnalysis } from '@/domain/types';
 import { flag } from '@/domain/reference';
 import { useFormat } from '@/hooks/useFormat';
 import { useTranslation } from '@/i18n';
 import { analyzeInvestment } from '@/lib/finance';
+
+import { RowFigure } from './RowFigure';
 
 /** One saved analysis with its two headline figures. */
 export function AnalysisRow({ item, divider = true }: { readonly item: SavedAnalysis; readonly divider?: boolean }) {
@@ -27,6 +29,7 @@ export function AnalysisRow({ item, divider = true }: { readonly item: SavedAnal
   }, [item.inputs, fmt, t]);
 
   const location = [item.neighborhood, item.city].filter(Boolean).join(', ');
+  const cash = summary ? t('analyze.cashFlowShort', { value: summary.cash }) : undefined;
   return (
     <ListRow
       testID={`analysis-row-${item.id}`}
@@ -40,9 +43,8 @@ export function AnalysisRow({ item, divider = true }: { readonly item: SavedAnal
       subtitle={[t(`opportunityStatus.${item.status}`), location, summary ? `${t('metrics.netYield')} ${summary.net}` : undefined]
         .filter(Boolean)
         .join(' · ')}
-      value={summary ? t('analyze.cashFlowShort', { value: summary.cash }) : undefined}
-      valueTone={summary?.negative ? 'negative' : 'default'}
-      trailing={item.isDemo ? <Badge label={t('common.sample')} tone="info" /> : undefined}
+      footer={<RowFigure value={cash} negative={summary?.negative} sample={item.isDemo} />}
+      footerLabel={[cash, item.isDemo ? t('common.sample') : undefined].filter(Boolean).join(', ')}
       onPress={() => router.push({ pathname: '/analysis/[id]', params: { id: item.id } })}
     />
   );

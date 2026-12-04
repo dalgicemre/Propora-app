@@ -14,6 +14,10 @@ export interface ListRowProps {
   readonly icon?: IconName;
   readonly leading?: ReactNode;
   readonly trailing?: ReactNode;
+  /** Extra line under the subtitle, using the row's full text width (e.g. an amount and a badge). */
+  readonly footer?: ReactNode;
+  /** Spoken description of the footer, added to the row's accessibility label. */
+  readonly footerLabel?: string;
   readonly onPress?: () => void;
   readonly showChevron?: boolean;
   readonly destructive?: boolean;
@@ -29,6 +33,8 @@ export function ListRow({
   icon,
   leading,
   trailing,
+  footer,
+  footerLabel,
   onPress,
   showChevron = !!onPress,
   destructive,
@@ -74,6 +80,7 @@ export function ListRow({
             {subtitle}
           </Text>
         ) : null}
+        {footer ? <View style={{ marginTop: spacing.xs }}>{footer}</View> : null}
       </View>
       {value ? (
         <Text variant="figureS" color={valueColor} numberOfLines={1} style={{ maxWidth: '45%' }}>
@@ -90,7 +97,7 @@ export function ListRow({
       testID={testID}
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={[title, subtitle, value].filter(Boolean).join(', ')}
+      accessibilityLabel={[title, subtitle, value, footerLabel].filter(Boolean).join(', ')}
       style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
     >
       {content}
