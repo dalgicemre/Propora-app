@@ -16,7 +16,7 @@ PROPORA helps people analyse a property before they buy, compare opportunities b
 | Server functions | `supabase/functions/` | Subscription verification, account deletion |
 | Brand (white-label) | `src/brand/brand.json` | Name, colours, identifiers, links. See [docs/BRANDING.md](docs/BRANDING.md) |
 | End-to-end tests | `.maestro/` | Maestro flows for the main journeys |
-| Continuous integration | `.github/workflows/ci.yml` | Runs on every push and pull request |
+| Continuous integration | `.github/workflows/ci.yml` | Runs on pull requests and on pushes to `main` |
 
 ## Quick start (developers)
 

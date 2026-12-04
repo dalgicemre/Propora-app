@@ -1,4 +1,4 @@
-# Runs on every push and pull request. All jobs must pass before merging.
+# Runs on pull requests and on pushes to main. All jobs must pass before merging.
 name: CI
 
 on:
