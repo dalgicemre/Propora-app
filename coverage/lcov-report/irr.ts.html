@@ -1,0 +1,685 @@
+
+<!doctype html>
+<html lang="en">
+
+<head>
+    <title>Code coverage report for irr.ts</title>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="prettify.css" />
+    <link rel="stylesheet" href="base.css" />
+    <link rel="shortcut icon" type="image/x-icon" href="favicon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style type='text/css'>
+        .coverage-summary .sorter {
+            background-image: url(sort-arrow-sprite.png);
+        }
+    </style>
+</head>
+    
+<body>
+<div class='wrapper'>
+    <div class='pad1'>
+        <h1><a href="index.html">All files</a> irr.ts</h1>
+        <div class='clearfix'>
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">94.91% </span>
+                <span class="quiet">Statements</span>
+                <span class='fraction'>112/118</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">86.2% </span>
+                <span class="quiet">Branches</span>
+                <span class='fraction'>50/58</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">100% </span>
+                <span class="quiet">Functions</span>
+                <span class='fraction'>25/25</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">98.91% </span>
+                <span class="quiet">Lines</span>
+                <span class='fraction'>91/92</span>
+            </div>
+        
+            
+        </div>
+        <p class="quiet">
+            Press <em>n</em> or <em>j</em> to go to the next uncovered block, <em>b</em>, <em>p</em> or <em>k</em> for the previous block.
+        </p>
+        <template id="filterTemplate">
+            <div class="quiet">
+                Filter:
+                <input type="search" id="fileSearch">
+            </div>
+        </template>
+    </div>
+    <div class='status-line high'></div>
+    <pre><table class="coverage">
+<tr><td class="line-count quiet"><a name='L1'></a><a href='#L1'>1</a>
+<a name='L2'></a><a href='#L2'>2</a>
+<a name='L3'></a><a href='#L3'>3</a>
+<a name='L4'></a><a href='#L4'>4</a>
+<a name='L5'></a><a href='#L5'>5</a>
+<a name='L6'></a><a href='#L6'>6</a>
+<a name='L7'></a><a href='#L7'>7</a>
+<a name='L8'></a><a href='#L8'>8</a>
+<a name='L9'></a><a href='#L9'>9</a>
+<a name='L10'></a><a href='#L10'>10</a>
+<a name='L11'></a><a href='#L11'>11</a>
+<a name='L12'></a><a href='#L12'>12</a>
+<a name='L13'></a><a href='#L13'>13</a>
+<a name='L14'></a><a href='#L14'>14</a>
+<a name='L15'></a><a href='#L15'>15</a>
+<a name='L16'></a><a href='#L16'>16</a>
+<a name='L17'></a><a href='#L17'>17</a>
+<a name='L18'></a><a href='#L18'>18</a>
+<a name='L19'></a><a href='#L19'>19</a>
+<a name='L20'></a><a href='#L20'>20</a>
+<a name='L21'></a><a href='#L21'>21</a>
+<a name='L22'></a><a href='#L22'>22</a>
+<a name='L23'></a><a href='#L23'>23</a>
+<a name='L24'></a><a href='#L24'>24</a>
+<a name='L25'></a><a href='#L25'>25</a>
+<a name='L26'></a><a href='#L26'>26</a>
+<a name='L27'></a><a href='#L27'>27</a>
+<a name='L28'></a><a href='#L28'>28</a>
+<a name='L29'></a><a href='#L29'>29</a>
+<a name='L30'></a><a href='#L30'>30</a>
+<a name='L31'></a><a href='#L31'>31</a>
+<a name='L32'></a><a href='#L32'>32</a>
+<a name='L33'></a><a href='#L33'>33</a>
+<a name='L34'></a><a href='#L34'>34</a>
+<a name='L35'></a><a href='#L35'>35</a>
+<a name='L36'></a><a href='#L36'>36</a>
+<a name='L37'></a><a href='#L37'>37</a>
+<a name='L38'></a><a href='#L38'>38</a>
+<a name='L39'></a><a href='#L39'>39</a>
+<a name='L40'></a><a href='#L40'>40</a>
+<a name='L41'></a><a href='#L41'>41</a>
+<a name='L42'></a><a href='#L42'>42</a>
+<a name='L43'></a><a href='#L43'>43</a>
+<a name='L44'></a><a href='#L44'>44</a>
+<a name='L45'></a><a href='#L45'>45</a>
+<a name='L46'></a><a href='#L46'>46</a>
+<a name='L47'></a><a href='#L47'>47</a>
+<a name='L48'></a><a href='#L48'>48</a>
+<a name='L49'></a><a href='#L49'>49</a>
+<a name='L50'></a><a href='#L50'>50</a>
+<a name='L51'></a><a href='#L51'>51</a>
+<a name='L52'></a><a href='#L52'>52</a>
+<a name='L53'></a><a href='#L53'>53</a>
+<a name='L54'></a><a href='#L54'>54</a>
+<a name='L55'></a><a href='#L55'>55</a>
+<a name='L56'></a><a href='#L56'>56</a>
+<a name='L57'></a><a href='#L57'>57</a>
+<a name='L58'></a><a href='#L58'>58</a>
+<a name='L59'></a><a href='#L59'>59</a>
+<a name='L60'></a><a href='#L60'>60</a>
+<a name='L61'></a><a href='#L61'>61</a>
+<a name='L62'></a><a href='#L62'>62</a>
+<a name='L63'></a><a href='#L63'>63</a>
+<a name='L64'></a><a href='#L64'>64</a>
+<a name='L65'></a><a href='#L65'>65</a>
+<a name='L66'></a><a href='#L66'>66</a>
+<a name='L67'></a><a href='#L67'>67</a>
+<a name='L68'></a><a href='#L68'>68</a>
+<a name='L69'></a><a href='#L69'>69</a>
+<a name='L70'></a><a href='#L70'>70</a>
+<a name='L71'></a><a href='#L71'>71</a>
+<a name='L72'></a><a href='#L72'>72</a>
+<a name='L73'></a><a href='#L73'>73</a>
+<a name='L74'></a><a href='#L74'>74</a>
+<a name='L75'></a><a href='#L75'>75</a>
+<a name='L76'></a><a href='#L76'>76</a>
+<a name='L77'></a><a href='#L77'>77</a>
+<a name='L78'></a><a href='#L78'>78</a>
+<a name='L79'></a><a href='#L79'>79</a>
+<a name='L80'></a><a href='#L80'>80</a>
+<a name='L81'></a><a href='#L81'>81</a>
+<a name='L82'></a><a href='#L82'>82</a>
+<a name='L83'></a><a href='#L83'>83</a>
+<a name='L84'></a><a href='#L84'>84</a>
+<a name='L85'></a><a href='#L85'>85</a>
+<a name='L86'></a><a href='#L86'>86</a>
+<a name='L87'></a><a href='#L87'>87</a>
+<a name='L88'></a><a href='#L88'>88</a>
+<a name='L89'></a><a href='#L89'>89</a>
+<a name='L90'></a><a href='#L90'>90</a>
+<a name='L91'></a><a href='#L91'>91</a>
+<a name='L92'></a><a href='#L92'>92</a>
+<a name='L93'></a><a href='#L93'>93</a>
+<a name='L94'></a><a href='#L94'>94</a>
+<a name='L95'></a><a href='#L95'>95</a>
+<a name='L96'></a><a href='#L96'>96</a>
+<a name='L97'></a><a href='#L97'>97</a>
+<a name='L98'></a><a href='#L98'>98</a>
+<a name='L99'></a><a href='#L99'>99</a>
+<a name='L100'></a><a href='#L100'>100</a>
+<a name='L101'></a><a href='#L101'>101</a>
+<a name='L102'></a><a href='#L102'>102</a>
+<a name='L103'></a><a href='#L103'>103</a>
+<a name='L104'></a><a href='#L104'>104</a>
+<a name='L105'></a><a href='#L105'>105</a>
+<a name='L106'></a><a href='#L106'>106</a>
+<a name='L107'></a><a href='#L107'>107</a>
+<a name='L108'></a><a href='#L108'>108</a>
+<a name='L109'></a><a href='#L109'>109</a>
+<a name='L110'></a><a href='#L110'>110</a>
+<a name='L111'></a><a href='#L111'>111</a>
+<a name='L112'></a><a href='#L112'>112</a>
+<a name='L113'></a><a href='#L113'>113</a>
+<a name='L114'></a><a href='#L114'>114</a>
+<a name='L115'></a><a href='#L115'>115</a>
+<a name='L116'></a><a href='#L116'>116</a>
+<a name='L117'></a><a href='#L117'>117</a>
+<a name='L118'></a><a href='#L118'>118</a>
+<a name='L119'></a><a href='#L119'>119</a>
+<a name='L120'></a><a href='#L120'>120</a>
+<a name='L121'></a><a href='#L121'>121</a>
+<a name='L122'></a><a href='#L122'>122</a>
+<a name='L123'></a><a href='#L123'>123</a>
+<a name='L124'></a><a href='#L124'>124</a>
+<a name='L125'></a><a href='#L125'>125</a>
+<a name='L126'></a><a href='#L126'>126</a>
+<a name='L127'></a><a href='#L127'>127</a>
+<a name='L128'></a><a href='#L128'>128</a>
+<a name='L129'></a><a href='#L129'>129</a>
+<a name='L130'></a><a href='#L130'>130</a>
+<a name='L131'></a><a href='#L131'>131</a>
+<a name='L132'></a><a href='#L132'>132</a>
+<a name='L133'></a><a href='#L133'>133</a>
+<a name='L134'></a><a href='#L134'>134</a>
+<a name='L135'></a><a href='#L135'>135</a>
+<a name='L136'></a><a href='#L136'>136</a>
+<a name='L137'></a><a href='#L137'>137</a>
+<a name='L138'></a><a href='#L138'>138</a>
+<a name='L139'></a><a href='#L139'>139</a>
+<a name='L140'></a><a href='#L140'>140</a>
+<a name='L141'></a><a href='#L141'>141</a>
+<a name='L142'></a><a href='#L142'>142</a>
+<a name='L143'></a><a href='#L143'>143</a>
+<a name='L144'></a><a href='#L144'>144</a>
+<a name='L145'></a><a href='#L145'>145</a>
+<a name='L146'></a><a href='#L146'>146</a>
+<a name='L147'></a><a href='#L147'>147</a>
+<a name='L148'></a><a href='#L148'>148</a>
+<a name='L149'></a><a href='#L149'>149</a>
+<a name='L150'></a><a href='#L150'>150</a>
+<a name='L151'></a><a href='#L151'>151</a>
+<a name='L152'></a><a href='#L152'>152</a>
+<a name='L153'></a><a href='#L153'>153</a>
+<a name='L154'></a><a href='#L154'>154</a>
+<a name='L155'></a><a href='#L155'>155</a>
+<a name='L156'></a><a href='#L156'>156</a>
+<a name='L157'></a><a href='#L157'>157</a>
+<a name='L158'></a><a href='#L158'>158</a>
+<a name='L159'></a><a href='#L159'>159</a>
+<a name='L160'></a><a href='#L160'>160</a>
+<a name='L161'></a><a href='#L161'>161</a>
+<a name='L162'></a><a href='#L162'>162</a>
+<a name='L163'></a><a href='#L163'>163</a>
+<a name='L164'></a><a href='#L164'>164</a>
+<a name='L165'></a><a href='#L165'>165</a>
+<a name='L166'></a><a href='#L166'>166</a>
+<a name='L167'></a><a href='#L167'>167</a>
+<a name='L168'></a><a href='#L168'>168</a>
+<a name='L169'></a><a href='#L169'>169</a>
+<a name='L170'></a><a href='#L170'>170</a>
+<a name='L171'></a><a href='#L171'>171</a>
+<a name='L172'></a><a href='#L172'>172</a>
+<a name='L173'></a><a href='#L173'>173</a>
+<a name='L174'></a><a href='#L174'>174</a>
+<a name='L175'></a><a href='#L175'>175</a>
+<a name='L176'></a><a href='#L176'>176</a>
+<a name='L177'></a><a href='#L177'>177</a>
+<a name='L178'></a><a href='#L178'>178</a>
+<a name='L179'></a><a href='#L179'>179</a>
+<a name='L180'></a><a href='#L180'>180</a>
+<a name='L181'></a><a href='#L181'>181</a>
+<a name='L182'></a><a href='#L182'>182</a>
+<a name='L183'></a><a href='#L183'>183</a>
+<a name='L184'></a><a href='#L184'>184</a>
+<a name='L185'></a><a href='#L185'>185</a>
+<a name='L186'></a><a href='#L186'>186</a>
+<a name='L187'></a><a href='#L187'>187</a>
+<a name='L188'></a><a href='#L188'>188</a>
+<a name='L189'></a><a href='#L189'>189</a>
+<a name='L190'></a><a href='#L190'>190</a>
+<a name='L191'></a><a href='#L191'>191</a>
+<a name='L192'></a><a href='#L192'>192</a>
+<a name='L193'></a><a href='#L193'>193</a>
+<a name='L194'></a><a href='#L194'>194</a>
+<a name='L195'></a><a href='#L195'>195</a>
+<a name='L196'></a><a href='#L196'>196</a>
+<a name='L197'></a><a href='#L197'>197</a>
+<a name='L198'></a><a href='#L198'>198</a>
+<a name='L199'></a><a href='#L199'>199</a>
+<a name='L200'></a><a href='#L200'>200</a>
+<a name='L201'></a><a href='#L201'>201</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">389x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">10x</span>
+<span class="cline-any cline-yes">10x</span>
+<span class="cline-any cline-yes">392x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">293196x</span>
+<span class="cline-any cline-yes">293196x</span>
+<span class="cline-any cline-yes">293196x</span>
+<span class="cline-any cline-yes">3653886x</span>
+<span class="cline-any cline-yes">3653886x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">293196x</span>
+<span class="cline-any cline-yes">293196x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">3516x</span>
+<span class="cline-any cline-yes">3516x</span>
+<span class="cline-any cline-yes">44702x</span>
+<span class="cline-any cline-yes">3516x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">116x</span>
+<span class="cline-any cline-yes">116x</span>
+<span class="cline-any cline-yes">116x</span>
+<span class="cline-any cline-yes">1336x</span>
+<span class="cline-any cline-yes">1336x</span>
+<span class="cline-any cline-yes">1336x</span>
+<span class="cline-any cline-yes">1336x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">116x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">118x</span>
+<span class="cline-any cline-yes">1366x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">116x</span>
+<span class="cline-any cline-yes">1365x</span>
+<span class="cline-any cline-yes">1365x</span>
+<span class="cline-any cline-yes">1221x</span>
+<span class="cline-any cline-yes">1336x</span>
+<span class="cline-any cline-yes">116x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">1321x</span>
+<span class="cline-any cline-yes">106x</span>
+<span class="cline-any cline-yes">106x</span>
+<span class="cline-any cline-yes">293196x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">106x</span>
+<span class="cline-any cline-yes">106x</span>
+<span class="cline-any cline-yes">106x</span>
+<span class="cline-any cline-yes">106x</span>
+<span class="cline-any cline-yes">106x</span>
+<span class="cline-any cline-yes">106x</span>
+<span class="cline-any cline-yes">293090x</span>
+<span class="cline-any cline-yes">293090x</span>
+<span class="cline-any cline-yes">293090x</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-yes">293090x</span>
+<span class="cline-any cline-yes">106x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">293090x</span>
+<span class="cline-any cline-yes">293090x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">106x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">105x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">104x</span>
+<span class="cline-any cline-yes">104x</span>
+<span class="cline-any cline-yes">104x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">104x</span>
+<span class="cline-any cline-yes">104x</span>
+<span class="cline-any cline-yes">104x</span>
+<span class="cline-any cline-yes">104x</span>
+<span class="cline-any cline-yes">3412x</span>
+<span class="cline-any cline-yes">3412x</span>
+<span class="cline-any cline-yes">3412x</span>
+<span class="cline-any cline-yes">3412x</span>
+<span class="cline-any cline-yes">1622x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">104x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">1351x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">22x</span>
+<span class="cline-any cline-yes">22x</span>
+<span class="cline-any cline-yes">22x</span>
+<span class="cline-any cline-yes">20x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">6x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">6x</span>
+<span class="cline-any cline-yes">22x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">20x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">/**
+ * Net present value and internal rate of return.
+ *
+ * NPV(r) = Σ CF_i / (1 + r)^t_i, where t_i is the time of cash flow i in
+ * periods (integers for regular flows, fractional years for dated flows).
+ *
+ * The IRR is the rate r &gt; −100% at which NPV(r) = 0. It is solved
+ * numerically, never by generative AI, in three steps:
+ *
+ *  1. Reject flows that never change sign (no IRR exists).
+ *  2. Scan NPV over a log-spaced grid of rates from −99.99% to +10,000% to
+ *     locate every sign change. Signs are evaluated in a scaled form that
+ *     cannot overflow.
+ *  3. If exactly one root is bracketed, refine it by bisection in decimal
+ *     arithmetic to 1e-12. If several roots exist the IRR is ambiguous and
+ *     the result is `multiple_solutions` rather than an arbitrary pick.
+ *
+ * By Descartes' rule of signs, cash flows with a single sign change
+ * ("conventional": invest first, receive later) have exactly one IRR.
+ */
+import { D, Decimal, ONE, ZERO, type Numeric } from './decimal';
+import { ok, unavailable, type Metric, type MetricNote } from './result';
+&nbsp;
+export interface TimedCashFlow {
+  /** Time in periods from the first flow (t = 0). */
+  readonly t: number;
+  readonly amount: Numeric;
+}
+&nbsp;
+export interface DatedCashFlow {
+  /** ISO 8601 date (YYYY-MM-DD) or Date. */
+  readonly date: string | Date;
+  readonly amount: Numeric;
+}
+&nbsp;
+const MIN_RATE = -0.9999;
+const MAX_RATE = 100; // +10,000% per period
+const GRID_STEP = 0.005; // step in ln(1 + r)
+const TOLERANCE = new Decimal('1e-12');
+const MAX_BISECTIONS = 200;
+&nbsp;
+/** NPV of regular period cash flows; flow i is at t = i (the first is undiscounted). */
+export function npv(rate: Numeric, cashFlows: readonly Numeric[]): Decimal {
+  return timedNpv(rate, cashFlows.map((amount, t) =&gt; ({ t, amount })));
+}
+&nbsp;
+export function timedNpv(rate: Numeric, flows: readonly TimedCashFlow[]): Decimal {
+  const base = ONE.plus(D(rate));
+  if (base.lessThanOrEqualTo(0)) throw new RangeError('Rate must be greater than -100%');
+  return flows.reduce&lt;Decimal&gt;((acc, f) =&gt; acc.plus(D(f.amount).dividedBy(base.pow(f.t))), ZERO);
+}
+&nbsp;
+/**
+ * Sign of NPV(r) in double precision, scaled so that no term overflows and the
+ * dominant term never underflows: for r ≥ 0 all terms are multiplied by
+ * (1 + r)^tMin, for r &lt; 0 by (1 + r)^tMax. Both factors are positive, so the
+ * sign is unchanged. An exact zero is re-checked in decimal arithmetic.
+ */
+function npvSign(
+  rate: number,
+  approx: readonly { t: number; amount: number }[],
+  exact: readonly { t: number; amount: Decimal }[],
+  tMin: number,
+  tMax: number,
+): number {
+  const lnBase = Math.log1p(rate);
+  let total = 0;
+  for (const f of approx) {
+    const exponent = rate &gt;= 0 ? -(f.t - tMin) * lnBase : (tMax - f.t) * lnBase;
+    total += f.amount * Math.exp(exponent);
+  }
+  <span class="missing-if-branch" title="if path not taken" >I</span>if (total === 0) <span class="cstat-no" title="statement not covered" >return decimalNpvSign(D(rate), exact);</span>
+  return Math.sign(total);
+}
+&nbsp;
+function decimalNpvSign(rate: Decimal, flows: readonly { t: number; amount: Decimal }[]): number {
+  const base = ONE.plus(rate);
+  let total = ZERO;
+  for (const f of flows) total = total.plus(f.amount.dividedBy(base.pow(f.t)));
+  return total.isZero() ? <span class="branch-0 cbranch-no" title="branch not covered" >0 </span>: total.isNegative() ? -1 : 1;
+}
+&nbsp;
+function countSignChanges(amounts: readonly Decimal[]): number {
+  let changes = 0;
+  let previous = 0;
+  for (const a of amounts) {
+    const s = a.isZero() ? <span class="branch-0 cbranch-no" title="branch not covered" >0 </span>: a.isNegative() ? -1 : 1;
+    <span class="missing-if-branch" title="if path not taken" >I</span>if (s === 0) <span class="cstat-no" title="statement not covered" >continue;</span>
+    if (previous !== 0 &amp;&amp; s !== previous) changes++;
+    previous = s;
+  }
+  return changes;
+}
+&nbsp;
+/** Rate of return for flows at arbitrary times (in periods). */
+export function solveRate(flows: readonly TimedCashFlow[]): Metric&lt;Decimal&gt; {
+  if (flows.length &lt; 2) return unavailable('missing_input', 'At least two cash flows are required');
+  if (flows.some((f) =&gt; !Number.isFinite(f.t) || f.t &lt; 0)) {
+    return unavailable('invalid_input', 'Cash flow times must be finite and non-negative');
+  }
+  // Zero flows contribute nothing; sorting by time makes sign counting meaningful.
+  const exact = flows
+    .map((f) =&gt; ({ t: f.t, amount: D(f.amount) }))
+    .filter((f) =&gt; !f.amount.isZero())
+    .sort((x, y) =&gt; x.t - y.t);
+  const signChanges = countSignChanges(exact.map((f) =&gt; f.amount));
+  if (signChanges === 0) return unavailable('no_sign_change');
+&nbsp;
+  const approx = exact.map((f) =&gt; ({ t: f.t, amount: f.amount.toNumber() }));
+  const tMin = approx[0]!.t;
+  const tMax = approx[approx.length - 1]!.t;
+  const sign = (rate: number) =&gt; npvSign(rate, approx, exact, tMin, tMax);
+&nbsp;
+  // Grid scan in u = ln(1 + r).
+  const brackets: [number, number][] = [];
+  const uMin = Math.log1p(MIN_RATE);
+  const uMax = Math.log1p(MAX_RATE);
+  let prevRate = MIN_RATE;
+  let prevSign = sign(prevRate);
+  for (let u = uMin + GRID_STEP; u &lt;= uMax + 1e-12; u += GRID_STEP) {
+    const rate = Math.expm1(u);
+    const s = sign(rate);
+    <span class="missing-if-branch" title="if path not taken" >I</span>if (s === 0) {
+<span class="cstat-no" title="statement not covered" >      brackets.push([rate, rate]);</span>
+    } else if (prevSign !== 0 &amp;&amp; s !== prevSign) {
+      brackets.push([prevRate, rate]);
+    }
+    prevRate = rate;
+    prevSign = s;
+  }
+&nbsp;
+  if (brackets.length === 0) {
+    return unavailable('no_solution', 'No rate between -99.99% and +10,000% sets NPV to zero');
+  }
+  if (brackets.length &gt; 1) {
+    const approxRoots = brackets.map(([a, b]) =&gt; ((a + b) / 2).toFixed(4)).join(', ');
+    return unavailable('multiple_solutions', `NPV is zero near rates: ${approxRoots}`);
+  }
+&nbsp;
+  const [a, b] = brackets[0]!;
+  const notes: MetricNote[] = signChanges &gt; 1 ? ['non_conventional_cash_flows'] : [];
+  <span class="missing-if-branch" title="if path not taken" >I</span>if (a === b) <span class="cstat-no" title="statement not covered" >return ok(D(a), notes);</span>
+&nbsp;
+  let lo = D(a);
+  let hi = D(b);
+  const loSign = decimalNpvSign(lo, exact);
+  for (let i = 0; i &lt; MAX_BISECTIONS &amp;&amp; hi.minus(lo).greaterThan(TOLERANCE); i++) {
+    const mid = lo.plus(hi).dividedBy(2);
+    const s = decimalNpvSign(mid, exact);
+    <span class="missing-if-branch" title="if path not taken" >I</span>if (s === 0) <span class="cstat-no" title="statement not covered" >return ok(mid, notes);</span>
+    if (s === loSign) lo = mid;
+    else hi = mid;
+  }
+  return ok(lo.plus(hi).dividedBy(2), notes);
+}
+&nbsp;
+/** IRR of regular period cash flows (rate per period). */
+export function irr(cashFlows: readonly Numeric[]): Metric&lt;Decimal&gt; {
+  return solveRate(cashFlows.map((amount, t) =&gt; ({ t, amount })));
+}
+&nbsp;
+const MS_PER_DAY = 86_400_000;
+&nbsp;
+function toUtcDay(date: string | Date): number {
+  const d = typeof date === 'string' ? new Date(`${date.slice(0, 10)}T00:00:00Z`) : date;
+  const ms = d.getTime();
+  if (Number.isNaN(ms)) throw new RangeError(`Invalid date: ${String(date)}`);
+  return Math.floor(ms / MS_PER_DAY);
+}
+&nbsp;
+function toYearFractions(flows: readonly DatedCashFlow[]): TimedCashFlow[] | null {
+  <span class="missing-if-branch" title="if path not taken" >I</span>if (flows.length === 0) <span class="cstat-no" title="statement not covered" >return [];</span>
+  let days: number[];
+  try {
+    days = flows.map((f) =&gt; toUtcDay(f.date));
+  } catch {
+    return null;
+  }
+  const first = Math.min(...days);
+  return flows.map((f, i) =&gt; ({ t: (days[i]! - first) / 365, amount: f.amount }));
+}
+&nbsp;
+/** NPV of dated cash flows using an Actual/365 day count (same convention as spreadsheet XNPV). */
+export function xnpv(rate: Numeric, flows: readonly DatedCashFlow[]): Metric&lt;Decimal&gt; {
+  const timed = toYearFractions(flows);
+  if (timed === null) return unavailable('invalid_input', 'Invalid date');
+  return ok(timedNpv(rate, timed));
+}
+&nbsp;
+/** Annualized IRR of irregularly timed cash flows (Actual/365, like spreadsheet XIRR). */
+export function xirr(flows: readonly DatedCashFlow[]): Metric&lt;Decimal&gt; {
+  const timed = toYearFractions(flows);
+  if (timed === null) return unavailable('invalid_input', 'Invalid date');
+  return solveRate(timed);
+}
+&nbsp;
+/** Convert a per-period rate to an effective annual rate: (1 + r)^periodsPerYear − 1. */
+export function annualizeRate(periodicRate: Numeric, periodsPerYear: number): Decimal {
+  return ONE.plus(D(periodicRate)).pow(periodsPerYear).minus(ONE);
+}
+&nbsp;</pre></td></tr></table></pre>
+
+                <div class='push'></div><!-- for sticky footer -->
+            </div><!-- /wrapper -->
+            <div class='footer quiet pad2 space-top1 center small'>
+                Code coverage generated by
+                <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
+                at 2026-12-04T19:39:18.710Z
+            </div>
+        <script src="prettify.js"></script>
+        <script>
+            window.onload = function () {
+                prettyPrint();
+            };
+        </script>
+        <script src="sorter.js"></script>
+        <script src="block-navigation.js"></script>
+    </body>
+</html>
+    
