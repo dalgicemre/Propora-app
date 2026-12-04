@@ -1,6 +1,6 @@
 /**
- * What the free plan includes and what PROPORA Pro unlocks. One place to tune
- * the paywall without touching screens.
+ * What the free plan includes and what the Investor plan unlocks (called "Pro"
+ * in code). One place to tune the paywall without touching screens.
  */
 export const FREE_LIMITS = {
   savedAnalyses: 3,

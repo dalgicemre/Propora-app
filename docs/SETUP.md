@@ -10,7 +10,7 @@ You can do the steps in any order. **The app already works without any of them**
 | Apple Developer Program | Publishing on the App Store, Sign in with Apple | Yearly fee |
 | Google Play Console | Publishing on Google Play | One-time fee |
 | Supabase | Accounts, cloud backup of user data, file storage | Free tier, paid plans for production |
-| RevenueCat | Subscriptions (PROPORA Pro) on both stores | Free up to a revenue threshold |
+| RevenueCat | Subscriptions (the Investor plan) on both stores | Free up to a revenue threshold |
 | Sentry | Crash reports | Free tier |
 
 > Use a shared company email address (for example `tech@yourcompany.com`) for every account, and turn on two-factor authentication everywhere. Keep passwords in a password manager, never in a document or chat.
@@ -68,10 +68,10 @@ EAS can create the signing certificates for you during the first build. Let it m
 
 1. Create the subscription products in **App Store Connect** (Subscriptions) and **Google Play Console** (Monetize → Subscriptions). Use the product IDs you chose in step 1. Prices and free trials are set there, per country.
 2. Create a project at <https://www.revenuecat.com>. Add an iOS app and an Android app, and connect them to the stores following RevenueCat's instructions (App Store Connect API key, Google service account).
-3. Create an **entitlement** with the identifier `pro` and attach both products to it.
+3. Create an **entitlement** with the identifier `investor` and attach both products to it.
 4. Create an **offering** with the identifier `default`. Add the monthly and annual products as packages (the `$rc_monthly` and `$rc_annual` package types).
 5. Copy the **public app-specific API keys** → `EXPO_PUBLIC_REVENUECAT_IOS_KEY` and `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY`.
-6. Server-side verification (so a modified app can never unlock Pro on the server):
+6. Server-side verification (so a modified app can never unlock the Investor plan on the server):
    - Create a **secret API key** in RevenueCat.
    - Add a **webhook** pointing to `https://<project-ref>.supabase.co/functions/v1/revenuecat-webhook`, and set an Authorization header value of your choice (a long random string).
    - Give both to Supabase:
@@ -80,7 +80,7 @@ EAS can create the signing certificates for you during the first build. Let it m
      ```
    - Send a test event from the RevenueCat dashboard. It should be answered with `200`.
 
-The identifiers `pro` and `default` are set in `src/brand/brand.json` (`subscriptions`). Change them there if you use different ones.
+The identifiers `investor` and `default` are set in `src/brand/brand.json` (`subscriptions`). Change them there if you use different ones.
 
 ## 6. Sentry (crash reports)
 
@@ -132,5 +132,5 @@ Before the first production build, work through [RELEASE.md](RELEASE.md).
 ## Testing what you built
 
 - **Without any keys:** the whole app works as a guest. Turn on **Settings → Show sample data** to see a filled-in dashboard (clearly labelled as sample data).
-- **Pro features during development:** set `EXPO_PUBLIC_DEV_UNLOCK_PRO=true` in `.env.local`. This only works in development builds and is ignored in store builds.
+- **Investor features during development:** set `EXPO_PUBLIC_DEV_UNLOCK_PRO=true` in `.env.local`. This only works in development builds and is ignored in store builds.
 - **Real purchases:** use App Store sandbox testers and Google Play license testers. They are not charged.

@@ -27,7 +27,7 @@ To make a rebranded copy of the app, change `brand.json` and the images in `asse
 | `assets.*` | Icons, splash screen, favicon | Yes (with a store update) |
 | `palette.*` | All colours (see below) | Yes |
 | `typography.displayFamily`, `typography.bodyFamily` | Reference for designers; the app's fonts are set in code (see below) | Yes, with a code change |
-| `subscriptions.entitlementId` | RevenueCat entitlement that unlocks Pro (`pro`) | Must match RevenueCat |
+| `subscriptions.entitlementId` | RevenueCat entitlement that unlocks the Investor plan (`investor`) | Must match RevenueCat |
 | `subscriptions.offeringId` | RevenueCat offering shown on the paywall (`default`) | Must match RevenueCat |
 
 Store product IDs are not in `brand.json`. They are configured in App Store Connect, Google Play Console and RevenueCat, and the app reads whatever the offering contains.

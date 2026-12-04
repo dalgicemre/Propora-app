@@ -51,7 +51,7 @@
     "bodyFamily": "Inter"
   },
   "subscriptions": {
-    "entitlementId": "pro",
+    "entitlementId": "investor",
     "offeringId": "default"
   }
 }

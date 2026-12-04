@@ -1,5 +1,5 @@
 /**
- * PROPORA Pro paywall. Prices, periods and trial terms come from the store
+ * Investor plan paywall. Prices, periods and trial terms come from the store
  * through RevenueCat; nothing here is hard-coded. Shows the auto-renewal
  * terms the App Store and Google Play require.
  *

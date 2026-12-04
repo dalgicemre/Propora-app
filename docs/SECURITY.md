@@ -26,7 +26,7 @@ Every table in `public` has RLS enabled. The migrations in `supabase/migrations/
 - **RevenueCat event log:** no client access.
 - **Account deletion:** deleting the auth user cascades to every row.
 
-`npm run test:db` applies the migrations to an in-process PostgreSQL and checks these rules with two users (24 checks), including that one user cannot read, change or delete another user's data, and cannot grant themselves Pro. It runs in CI.
+`npm run test:db` applies the migrations to an in-process PostgreSQL and checks these rules with two users (24 checks), including that one user cannot read, change or delete another user's data, and cannot grant themselves a paid plan. It runs in CI.
 
 ## Files
 
@@ -44,7 +44,7 @@ Every table in `public` has RLS enabled. The migrations in `supabase/migrations/
 
 ## Subscriptions
 
-The app unlocks Pro features as soon as RevenueCat confirms a purchase on the device. Anything the server enforces relies on the server's own entitlement table, which is filled only after the webhook function asks RevenueCat's API directly. A modified app cannot unlock server-side features. The webhook checks its Authorization header with a constant-time comparison, and every event is processed idempotently.
+The app unlocks Investor features as soon as RevenueCat confirms a purchase on the device. Anything the server enforces relies on the server's own entitlement table, which is filled only after the webhook function asks RevenueCat's API directly. A modified app cannot unlock server-side features. The webhook checks its Authorization header with a constant-time comparison, and every event is processed idempotently.
 
 `EXPO_PUBLIC_DEV_UNLOCK_PRO` works only in development builds (`__DEV__`). Store builds ignore it.
 

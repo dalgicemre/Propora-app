@@ -104,7 +104,7 @@ check('valuations are append-only (no update)', vUpd.rows.length === 0);
 check('other user cannot read valuations', (await as(B, 'select id from public.property_valuations')).rows.length === 0);
 
 // --- Entitlements: readable by owner, writable only by the server ----------
-await db.query(`insert into public.subscription_entitlements (user_id, entitlement, is_active) values ($1, 'pro', true)`, [B]);
+await db.query(`insert into public.subscription_entitlements (user_id, entitlement, is_active) values ($1, 'investor', true)`, [B]);
 check('the server (service role) can write entitlements', true);
 check('owner can read own entitlement', (await as(B, 'select entitlement from public.subscription_entitlements')).rows.length === 1);
 check("other user cannot read someone's entitlement", (await as(A, 'select entitlement from public.subscription_entitlements')).rows.length === 0);
@@ -112,7 +112,7 @@ const entUpd = await as(B, `update public.subscription_entitlements set is_activ
 check('users cannot change their entitlement', entUpd.rows.length === 0);
 let entWrite = false;
 try {
-  await as(A, `insert into public.subscription_entitlements (user_id, entitlement, is_active) values ($1, 'pro', true)`, [A]);
+  await as(A, `insert into public.subscription_entitlements (user_id, entitlement, is_active) values ($1, 'investor', true)`, [A]);
   entWrite = true;
 } catch { entWrite = false; }
 check('users cannot grant themselves Pro', !entWrite);

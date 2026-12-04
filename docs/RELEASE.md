@@ -51,7 +51,7 @@ Store listings also need screenshots for each required device size, a feature gr
 - [ ] Closed testing track, if your account type requires it before production.
 
 **RevenueCat**
-- [ ] Both apps connected; products attached to the `pro` entitlement; `default` offering contains the packages.
+- [ ] Both apps connected; products attached to the `investor` entitlement; `default` offering contains the packages.
 - [ ] Webhook configured and the test event answered with 200 (see [SETUP.md](SETUP.md)).
 
 ## 5. Backend
@@ -59,7 +59,7 @@ Store listings also need screenshots for each required device size, a feature gr
 - [ ] Production Supabase project created and migrations applied (`npx supabase db push`).
 - [ ] Both Edge Functions deployed and their secrets set.
 - [ ] Everything in the "Before launch" list in [SECURITY.md](SECURITY.md) is done.
-- [ ] An end-to-end test on a real device against the production project: create an account, migrate guest data, upload a document, buy Pro in sandbox, check that the `subscription_entitlements` row appears, restore purchases, delete the account, and check that the rows and files are gone.
+- [ ] An end-to-end test on a real device against the production project: create an account, migrate guest data, upload a document, buy the Investor plan in sandbox, check that the `subscription_entitlements` row appears, restore purchases, delete the account, and check that the rows and files are gone.
 
 ## 6. Versioning and builds
 

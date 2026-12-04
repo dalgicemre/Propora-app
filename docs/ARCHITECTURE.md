@@ -53,9 +53,9 @@ Each property and analysis keeps its own currency. Totals in the reporting curre
 
 ## Subscriptions
 
-- `src/data/subscriptions.ts` wraps RevenueCat (`react-native-purchases`). The client unlocks Pro features right after purchase.
+- `src/data/subscriptions.ts` wraps RevenueCat (`react-native-purchases`). The client unlocks Investor features right after purchase.
 - The server keeps its own entitlement table, written only by the `revenuecat-webhook` Edge Function. The function treats each webhook as a trigger, fetches the subscriber from RevenueCat's REST API with the secret key, and stores the result. Clients can read their own entitlement but never write it.
-- What is free and what is Pro is defined in one place: `src/features/subscription/plan.ts`.
+- What is free and what the Investor plan adds is defined in one place: `src/features/subscription/plan.ts`.
 
 ## Navigation
 
