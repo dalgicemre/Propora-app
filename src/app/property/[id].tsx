@@ -296,9 +296,11 @@ function PropertyDetail({ property: p }: { readonly property: Property }) {
               {t('common.sampleReadOnly')}
             </Text>
           </Card>
-        ) : !isPro ? (
+        ) : !isPro && docs.length === 0 ? (
           <ProGate feature="documents" message={t('property.documentsLocked')} />
         ) : (
+          // Without the paid plan, existing files stay viewable and deletable
+          // (e.g. after a subscription ends); only adding new ones is locked.
           <>
             {photos.length > 0 ? (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
@@ -341,25 +343,29 @@ function PropertyDetail({ property: p }: { readonly property: Property }) {
                 </Text>
               </Card>
             ) : null}
-            <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-              <Button
-                label={t('property.addDocument')}
-                variant="secondary"
-                icon="document"
-                size="sm"
-                style={{ flex: 1 }}
-                onPress={() => router.push({ pathname: '/property/document', params: { propertyId: p.id } })}
-                testID="property-add-document"
-              />
-              <Button
-                label={t('property.addPhoto')}
-                variant="secondary"
-                icon="photo"
-                size="sm"
-                style={{ flex: 1 }}
-                onPress={() => router.push({ pathname: '/property/document', params: { propertyId: p.id, photo: '1' } })}
-              />
-            </View>
+            {isPro ? (
+              <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+                <Button
+                  label={t('property.addDocument')}
+                  variant="secondary"
+                  icon="document"
+                  size="sm"
+                  style={{ flex: 1 }}
+                  onPress={() => router.push({ pathname: '/property/document', params: { propertyId: p.id } })}
+                  testID="property-add-document"
+                />
+                <Button
+                  label={t('property.addPhoto')}
+                  variant="secondary"
+                  icon="photo"
+                  size="sm"
+                  style={{ flex: 1 }}
+                  onPress={() => router.push({ pathname: '/property/document', params: { propertyId: p.id, photo: '1' } })}
+                />
+              </View>
+            ) : (
+              <ProGate feature="documents" message={t('property.documentsLocked')} />
+            )}
           </>
         )}
       </Section>
