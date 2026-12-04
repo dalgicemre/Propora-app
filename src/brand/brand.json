@@ -1,0 +1,57 @@
+{
+  "$comment": "White-label brand configuration. Edit this file to rebrand the app. See docs/BRANDING.md. Bundle identifiers and store product IDs must be final before the first store release.",
+  "appName": "PROPORA",
+  "shortName": "Propora",
+  "tagline": "Invest Beyond Borders.",
+  "productDescription": "Global Real Estate Intelligence Platform",
+  "slug": "propora",
+  "scheme": "propora",
+  "identifiers": {
+    "iosBundleId": "com.propora.app",
+    "androidPackage": "com.propora.app"
+  },
+  "web": {
+    "domain": "propora.app",
+    "websiteUrl": "https://propora.app",
+    "privacyPolicyUrl": "https://propora.app/privacy",
+    "termsUrl": "https://propora.app/terms"
+  },
+  "contact": {
+    "supportEmail": "support@propora.app",
+    "privacyEmail": "privacy@propora.app"
+  },
+  "legal": {
+    "entityName": "Propora Technologies (legal entity pending)",
+    "copyrightHolder": "Propora"
+  },
+  "marketing": {
+    "slogans": [
+      "Invest Beyond Borders.",
+      "Know the numbers before you buy.",
+      "Every property, every currency, one clear view."
+    ]
+  },
+  "assets": {
+    "icon": "./assets/images/icon.png",
+    "adaptiveIconForeground": "./assets/images/android-icon-foreground.png",
+    "adaptiveIconBackground": "./assets/images/android-icon-background.png",
+    "adaptiveIconMonochrome": "./assets/images/android-icon-monochrome.png",
+    "splashImage": "./assets/images/splash-icon.png",
+    "favicon": "./assets/images/favicon.png"
+  },
+  "palette": {
+    "midnight": "#0B1420",
+    "champagne": "#DFC38C",
+    "ivory": "#F6F3ED",
+    "emerald": "#39A17B",
+    "slate": "#94A3B8"
+  },
+  "typography": {
+    "displayFamily": "Newsreader",
+    "bodyFamily": "Inter"
+  },
+  "subscriptions": {
+    "entitlementId": "pro",
+    "offeringId": "default"
+  }
+}

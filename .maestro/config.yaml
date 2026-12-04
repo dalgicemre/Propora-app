@@ -1,0 +1,5 @@
+# Maestro end-to-end flows. Run against a development or preview build:
+#   maestro test .maestro
+# appId must match the build being tested (development builds add ".development").
+flows:
+  - "*.yaml"

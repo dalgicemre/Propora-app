@@ -1,0 +1,37 @@
+# A full analysis can be entered, previewed and saved without an account.
+appId: ${APP_ID || "com.propora.app.development"}
+name: New analysis, preview and save
+---
+- clearState
+- launchApp
+- tapOn:
+    id: "onboarding-start"
+- tapOn:
+    id: "onboarding-skip"
+- tapOn:
+    id: "onboarding-home"
+- tapOn: "Analyze"
+- tapOn:
+    id: "new-analysis"
+- tapOn:
+    id: "analyzer-name"
+- inputText: "Maestro test flat"
+- tapOn:
+    id: "analyzer-price"
+- inputText: "200000"
+- tapOn:
+    id: "analyzer-rent"
+- inputText: "1000"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "analyzer-calculate"
+- tapOn:
+    id: "analyzer-calculate"
+- assertVisible:
+    id: "analysis-preview"
+- tapOn:
+    id: "preview-save"
+- assertVisible:
+    id: "analysis-detail"
+- assertVisible: "Maestro test flat"

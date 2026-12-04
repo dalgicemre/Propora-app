@@ -1,0 +1,25 @@
+# Sample data is clearly labelled and can be explored.
+appId: ${APP_ID || "com.propora.app.development"}
+name: Explore sample data
+---
+- clearState
+- launchApp
+- tapOn:
+    id: "onboarding-start"
+- tapOn:
+    id: "onboarding-skip"
+- tapOn:
+    id: "onboarding-home"
+- scrollUntilVisible:
+    element:
+      id: "explore-sample-data"
+- tapOn:
+    id: "explore-sample-data"
+- scrollUntilVisible:
+    element:
+      text: ".*[Ss]ample.*"
+    direction: UP
+- assertVisible: ".*[Ss]ample.*"
+- tapOn: "Portfolio"
+- assertVisible:
+    id: "portfolio-screen"

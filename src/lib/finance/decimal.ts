@@ -20,6 +20,8 @@ export const Decimal = DecimalJs.clone({
   toExpPos: 40,
 });
 
+// Value and type share the name, like a class: `new Decimal(1)` and `x: Decimal`.
+// eslint-disable-next-line @typescript-eslint/no-redeclare
 export type Decimal = DecimalJs;
 
 /** Anything the engine accepts as a number: a string is preferred for user input. */

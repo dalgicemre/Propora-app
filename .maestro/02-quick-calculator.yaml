@@ -1,0 +1,27 @@
+# The rental yield calculator works before sign-up.
+appId: ${APP_ID || "com.propora.app.development"}
+name: Quick calculator before sign-up
+---
+- clearState
+- launchApp
+- tapOn:
+    id: "onboarding-start"
+- tapOn:
+    id: "onboarding-skip"
+- tapOn:
+    id: "onboarding-home"
+- tapOn:
+    id: "home-quick-calculator"
+- assertVisible:
+    id: "calculator-screen"
+- tapOn:
+    id: "calc-price"
+- inputText: "200000"
+- tapOn:
+    id: "calc-rent"
+- inputText: "1000"
+- hideKeyboard
+- assertVisible:
+    id: "calc-results"
+# 12 × 1,000 ÷ 200,000 = 6.00%
+- assertVisible: ".*6[.,]00.*%.*"

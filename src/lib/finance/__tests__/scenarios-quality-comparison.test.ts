@@ -136,6 +136,23 @@ describe('comparison scoring', () => {
     expect(scores.every((s) => s.score === null)).toBe(true);
   });
 
+  it('converts money criteria with the candidate money factor', () => {
+    // Same property priced in a currency worth half as much: 200,000 units × 0.5 = 100,000.
+    const foreign = { ...candidate('foreign', { ...CASH_PURCHASE, currency: 'XXX' }), moneyFactor: D('0.5') };
+    const [sa, sf] = scoreComparison([a, foreign], { purchasePrice: 1 });
+    expect(sf!.breakdown[0]!.value!.equals(D(CASH_PURCHASE.purchasePrice).times('0.5'))).toBe(true);
+    expect(sf!.score!.toString()).toBe('100');
+    expect(sa!.score!.toString()).toBe('0');
+  });
+
+  it('treats money criteria as missing when no exchange rate exists, but keeps ratios', () => {
+    const unconvertible = { ...candidate('u', { ...CASH_PURCHASE, monthlyRent: 1_200 }), moneyFactor: null };
+    const [, su] = scoreComparison([a, unconvertible], { purchasePrice: 1, netYield: 1 });
+    expect(su!.breakdown.find((x) => x.criterion === 'purchasePrice')!.value).toBeNull();
+    expect(su!.breakdown.find((x) => x.criterion === 'netYield')!.value).not.toBeNull();
+    expect(su!.coverage.toString()).toBe('0.5');
+  });
+
   it('accepts every preset', () => {
     for (const weights of Object.values(PRIORITY_PRESETS)) {
       const scores = scoreComparison([a, b], weights);
@@ -216,5 +233,19 @@ describe('input validation', () => {
     expect(byPath.vacancyRate).toBe('must_be_between_0_and_1');
     expect(byPath['financing.interestOnlyYears']).toBe('interest_only_exceeds_term');
     expect(byPath['acquisition.purchaseTaxes']).toBe('invalid_cost_base');
+  });
+
+  it('reports missing values as required', () => {
+    const result = validateInvestmentInputs({
+      currency: 'EUR',
+      monthlyRent: '',
+      financing: { loanAmount: { kind: 'fixed', amount: 1 }, termYears: 10 },
+    });
+    expect(result.valid).toBe(false);
+    if (result.valid) return;
+    const byPath = Object.fromEntries(result.issues.map((i) => [i.path, i.code]));
+    expect(byPath.purchasePrice).toBe('required');
+    expect(byPath.monthlyRent).toBe('required');
+    expect(byPath['financing.annualInterestRate']).toBe('required');
   });
 });

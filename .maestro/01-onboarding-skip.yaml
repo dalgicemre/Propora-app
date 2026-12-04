@@ -1,0 +1,16 @@
+# A new user can skip every onboarding question and reach Home.
+appId: ${APP_ID || "com.propora.app.development"}
+name: Onboarding can be skipped
+---
+- clearState
+- launchApp
+- assertVisible:
+    id: "onboarding-welcome"
+- tapOn:
+    id: "onboarding-start"
+- tapOn:
+    id: "onboarding-skip"
+- tapOn:
+    id: "onboarding-home"
+- assertVisible:
+    id: "home-screen"

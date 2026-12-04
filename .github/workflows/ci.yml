@@ -1,0 +1,54 @@
+# Runs on every push and pull request. All jobs must pass before merging.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    name: Typecheck, lint and test the app
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Generate typed routes
+        # Starting the dev server once writes .expo/types/router.d.ts so every
+        # route link is type-checked.
+        run: |
+          (CI=1 npx expo start --offline --port 8089 > /tmp/expo.log 2>&1 &)
+          for i in $(seq 1 60); do [ -f .expo/types/router.d.ts ] && break; sleep 2; done
+          pkill -f "expo start" || true
+          test -f .expo/types/router.d.ts
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run test:coverage -- --ci
+      - name: Check database migrations and Row Level Security
+        run: npm run test:db
+      - name: Check dependency versions match the Expo SDK
+        run: npx expo install --check
+
+  functions:
+    name: Check and test Supabase Edge Functions
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: npm run check:functions
+      - run: npm run test:functions

@@ -73,7 +73,25 @@ export interface ComparisonCandidate {
   readonly analysis: InvestmentAnalysis;
   readonly projection?: Projection;
   readonly dataQuality?: DataQuality;
+  /**
+   * Units of the comparison currency per 1 unit of this candidate's currency.
+   * Omitted when the candidate is already in the comparison currency. null when
+   * no exchange rate is available: money criteria are then treated as missing
+   * for this candidate rather than compared across currencies.
+   */
+  readonly moneyFactor?: Decimal | null;
 }
+
+/** Criteria measured in money; they are converted with `moneyFactor`. */
+export const MONEY_CRITERIA: ReadonlySet<ComparisonCriterion> = new Set<ComparisonCriterion>([
+  'purchasePrice',
+  'totalAcquisitionCost',
+  'pricePerSqm',
+  'monthlyRent',
+  'monthlyCashFlow',
+  'initialCashInvested',
+  'projectedExitValue',
+]);
 
 export interface CriterionScore {
   readonly criterion: ComparisonCriterion;
@@ -99,6 +117,12 @@ function metricValue(m: Metric<Decimal> | undefined): Decimal | null {
 }
 
 export function criterionValue(c: ComparisonCandidate, criterion: ComparisonCriterion): Decimal | null {
+  const raw = rawCriterionValue(c, criterion);
+  if (raw === null || !MONEY_CRITERIA.has(criterion) || c.moneyFactor === undefined) return raw;
+  return c.moneyFactor === null ? null : raw.times(c.moneyFactor);
+}
+
+function rawCriterionValue(c: ComparisonCandidate, criterion: ComparisonCriterion): Decimal | null {
   const a = c.analysis;
   switch (criterion) {
     case 'purchasePrice':
@@ -135,8 +159,8 @@ export function criterionValue(c: ComparisonCandidate, criterion: ComparisonCrit
 }
 
 /**
- * Score candidates. All candidates must be expressed in the same currency
- * for money-denominated criteria to be comparable; callers convert first.
+ * Score candidates. Money-denominated criteria are only comparable in one
+ * currency: give each candidate in another currency a `moneyFactor`.
  */
 export function scoreComparison(candidates: readonly ComparisonCandidate[], weights: Weights): CandidateScore[] {
   const criteria = (Object.keys(weights) as ComparisonCriterion[]).filter((k) => (weights[k] ?? 0) > 0);

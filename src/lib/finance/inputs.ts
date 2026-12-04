@@ -146,7 +146,6 @@ function numericField(check?: (d: Decimal) => boolean, message = 'out_of_range')
   return check ? base.refine((v) => !isFiniteNumeric(v) || check(D(v)), { message }) : base;
 }
 
-const numeric = numericField();
 const nonNegative = numericField((d) => !d.isNegative(), 'must_be_non_negative');
 const positive = numericField((d) => d.greaterThan(0), 'must_be_positive');
 const fraction = numericField((d) => d.greaterThanOrEqualTo(0) && d.lessThanOrEqualTo(1), 'must_be_between_0_and_1');
@@ -261,14 +260,27 @@ export type ValidationResult =
   | { readonly valid: true; readonly inputs: InvestmentInputs }
   | { readonly valid: false; readonly issues: readonly ValidationIssue[] };
 
+function valueAt(root: unknown, path: readonly PropertyKey[]): unknown {
+  let node = root;
+  for (const key of path) {
+    if (node === null || typeof node !== 'object') return undefined;
+    node = (node as Record<PropertyKey, unknown>)[key];
+  }
+  return node;
+}
+
 export function validateInvestmentInputs(raw: unknown): ValidationResult {
   const parsed = investmentInputsSchema.safeParse(raw);
   if (parsed.success) return { valid: true, inputs: parsed.data as InvestmentInputs };
   return {
     valid: false,
-    issues: parsed.error.issues.map((issue) => ({
-      path: issue.path.map(String).join('.'),
-      code: issue.code === 'custom' ? issue.message : issue.code,
-    })),
+    issues: parsed.error.issues.map((issue) => {
+      const given = valueAt(raw, issue.path);
+      return {
+        path: issue.path.map(String).join('.'),
+        // A missing value is reported as "required", whatever check it failed.
+        code: given === undefined || given === null || given === '' ? 'required' : issue.code === 'custom' ? issue.message : issue.code,
+      };
+    }),
   };
 }

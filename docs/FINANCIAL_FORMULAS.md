@@ -238,6 +238,13 @@ transaction price.
    candidate has data for).
 4. Coverage = share of the total weight for which the candidate had data.
    Missing values are excluded, never treated as zero, and the coverage is shown.
+5. Mixed currencies: money criteria (purchase price, total acquisition cost,
+   price per m², monthly rent, monthly cash flow, initial cash, projected exit
+   value) are converted to the user's reporting currency before normalising,
+   using the user's own dated exchange rate, or else the rate saved with that
+   analysis. If neither exists, those criteria count as missing for that
+   candidate. Ratios (yields, IRR, DSCR, payback) are currency-free and are
+   never converted.
 
 Preset weights (users can change any of them):
 

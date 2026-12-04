@@ -10,7 +10,7 @@ describe('metric results', () => {
   });
 
   it('passes unavailable results through unchanged', () => {
-    const m = mapMetric(unavailable('no_debt', 'detail'), (v: number) => v + 1);
+    const m = mapMetric(unavailable<number>('no_debt', 'detail'), (v: number) => v + 1);
     expect(m).toEqual({ ok: false, reason: 'no_debt', detail: 'detail' });
     expect(valueOr(m, 0)).toBe(0);
     expect(valueOr(ok(5), 0)).toBe(5);
