@@ -78,6 +78,17 @@ export interface Listing {
   readonly listedOn?: IsoDate;
   /** When PROPORA read the listing from the source. */
   readonly retrievedAt: IsoDateTime;
+  /** The same home at other sources, when the evidence shows it is the same (see dedupe.ts). */
+  readonly alsoListedAt?: readonly ListingCopy[];
+}
+
+/** Another source's listing of the same home. */
+export interface ListingCopy {
+  readonly id: string;
+  readonly source: ListingSource;
+  readonly url?: string;
+  readonly price: DecimalString;
+  readonly currency: string;
 }
 
 export const BEDROOM_OPTIONS = ['0', '1', '2', '3', '4+'] as const;

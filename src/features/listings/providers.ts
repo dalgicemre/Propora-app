@@ -17,7 +17,9 @@ import { isSupabaseConfigured } from '@/data/supabase';
 import { useSettings } from '@/stores/settings';
 
 import { SOFIA_DEMO_LISTINGS, DEMO_SOURCE } from './demo/sofia';
+import { DEMO_AGENCY_SOURCE, SOFIA_DEMO_AGENCY_LISTINGS } from './demo/sofiaAgency';
 import { SOFIA_DEMO_RENTALS } from './demo/sofiaRentals';
+import { dedupeListings } from './dedupe';
 import { filterListings } from './filter';
 import type { Listing, ListingFilters, ListingSearchResult, ListingSource, ListingSourceKind, RentalListing } from './types';
 
@@ -42,6 +44,15 @@ const demoSofia: ListingsProvider = {
   search: async (market) => SOFIA_DEMO_LISTINGS.filter((l) => l.market === market),
   get: async (id) => SOFIA_DEMO_LISTINGS.find((l) => l.id === id),
   rentals: async (market) => SOFIA_DEMO_RENTALS.filter((r) => r.market === market),
+};
+
+/** A second made-up agency, some of whose homes are also in the first: shows how one home listed twice is shown once. */
+const demoSofiaAgency: ListingsProvider = {
+  source: DEMO_AGENCY_SOURCE,
+  markets: ['sofia'],
+  search: async (market) => SOFIA_DEMO_AGENCY_LISTINGS.filter((l) => l.market === market),
+  get: async (id) => SOFIA_DEMO_AGENCY_LISTINGS.find((l) => l.id === id),
+  rentals: async () => [],
 };
 
 export const LIVE_SOURCE_ERRORS = ['not_configured', 'signed_out', 'unavailable', 'invalid_response'] as const;
@@ -111,7 +122,7 @@ const liveSofiaFeed: ListingsProvider = {
 export const LIVE_LISTINGS_ENABLED = isSupabaseConfigured && process.env.EXPO_PUBLIC_LIVE_LISTINGS === 'on';
 
 const PROVIDERS: Readonly<Record<ListingSourceKind, readonly ListingsProvider[]>> = {
-  demo: [demoSofia],
+  demo: [demoSofia, demoSofiaAgency],
   // Licensed live sources only (see docs/DATA_PROVIDERS.md).
   live: LIVE_LISTINGS_ENABLED ? [liveSofiaFeed] : [],
 };
@@ -124,10 +135,11 @@ export function hasLiveSource(market: string): boolean {
   return providersFor('live', market).length > 0;
 }
 
+/** Every listing of a market in one mode, the same home at several sources shown once. */
 export async function searchListings(mode: ListingSourceKind, market: string): Promise<readonly Listing[]> {
   const lists = await Promise.all(providersFor(mode, market).map((p) => p.search(market)));
   // A provider of one mode must never return listings of the other.
-  return lists.flat().filter((l) => l.source.kind === mode);
+  return dedupeListings(lists.flat().filter((l) => l.source.kind === mode));
 }
 
 export async function getListing(id: string): Promise<Listing | undefined> {
@@ -135,7 +147,10 @@ export async function getListing(id: string): Promise<Listing | undefined> {
     for (const p of providersFor(mode)) {
       if (!id.startsWith(`${p.source.id}:`)) continue;
       const l = await p.get(id);
-      if (l) return l;
+      if (!l) continue;
+      // As the search shows it, with the other sources of the same home.
+      const shown = (await searchListings(mode, l.market)).find((x) => x.id === id);
+      return shown ?? l;
     }
   }
   return undefined;
