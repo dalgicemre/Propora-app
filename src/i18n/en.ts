@@ -653,7 +653,7 @@ export const en = {
       back: 'Back to the results',
     },
     expand: {
-      parking_preferred: 'Show homes without parking too',
+      parking_preferred: 'Make parking a preference',
       raise_max: 'Raise the limit to {{value}}',
       add_layout: 'Include {{layout}} homes',
       drop_min: 'Remove the minimum price',

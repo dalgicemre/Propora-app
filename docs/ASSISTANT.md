@@ -126,6 +126,6 @@ The Discover layout was checked in the web preview at 390 × 844 (iPhone-size, l
 6. Save two homes with the bookmark on their photo ("Kısa listende"), open **Kısa listem**, tap **Karşılaştırma raporu** → the key difference first ("Fiyatları ve alanları aynı. Farklar: kat … ve alıcı komisyonu …"), then the rows, with "Belirtilmemiş" where a source says nothing.
 7. **Yazdır veya PDF kaydet** (web) prints the report or saves it as a PDF; on a phone **PDF olarak paylaş** opens the share sheet.
 8. Reload: the search and the shortlist are still there.
-9. Open **Filtreler**, choose *Otopark şart* → no match; the screen names the parking limit and offers "Otoparksızları da göster", applied only when tapped.
+9. Open **Filtreler**, choose *Otopark şart* → no match; the screen names the parking limit and offers "Otoparkı tercihe çevir" (the homes it adds do not state parking), applied only when tapped.
 10. In a fresh browser, type *150 bin avroya kadar 1+1 daire bul* → the app asks only for the city.
 11. Deny the microphone when asked → a message, and typing still works.

@@ -650,7 +650,7 @@ export const tr: Translation = {
       back: 'Sonuçlara dön',
     },
     expand: {
-      parking_preferred: 'Otoparksızları da göster',
+      parking_preferred: 'Otoparkı tercihe çevir',
       raise_max: 'Üst sınırı {{value}} yap',
       add_layout: '{{layout}} evleri de göster',
       drop_min: 'En düşük fiyat sınırını kaldır',
