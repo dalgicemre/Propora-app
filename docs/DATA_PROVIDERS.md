@@ -82,7 +82,7 @@ Whichever route is chosen, the written agreement (or the licence terms) must say
 | **Provider** | BULGARIAN PROPERTIES (bulgarianproperties.com), or another Sofia agency with its own stock |
 | **What is needed** | A written agreement that lets PROPORA show their listings in the app (the points under "What to ask for" above), and access to their property feed in **Kyero XML v3** format, the format many agencies already send to international portals. If they use another format, a developer adds a reader for it next to the Kyero one. |
 | **Configuration** | Supabase secrets `LISTINGS_FEED_URL` and `LISTINGS_FEED_SOURCE_NAME` (required), `LISTINGS_FEED_USERNAME` / `LISTINGS_FEED_PASSWORD` (if the feed is protected), `LISTINGS_FEED_SOURCE_WEBSITE`, `LISTINGS_FEED_PHOTOS=allowed` (only if the agreement allows photos), `LISTINGS_FEED_REFRESH_SECONDS` (default 900). In the app: `EXPO_PUBLIC_LIVE_LISTINGS=on`. |
-| **Verified with real listings?** | **No.** No feed is connected, so no real listing has been loaded. The reader is tested with a made-up sample feed in the same format. |
+| **Verified with real listings?** | **No.** No feed is connected, so no real listing has been loaded, and no original listing link or real photo has been opened. The reader is tested with a made-up sample feed in the same format. In the discovery journey test of 5 December 2026, no live source returned listings: every result came from the labelled demo listings. |
 
 ### The live source as built (for developers)
 
@@ -110,6 +110,10 @@ Analyses started from a listing store a `listing_origin` (source, demo or live, 
 ### Demo listings
 
 `src/features/listings/demo/sofia.ts` holds 24 made-up Sofia listings (source "PROPORA demo listings"). They have no photos and no link to an original listing, because no original exists. Their prices, sizes and neighbourhoods are realistic, but they do not describe real properties for sale. They are designed to test the filters: 7 match the pilot search (apartment, €100,000–€150,000, 1 or 2 bedrooms, parking), and the rest are close misses (no parking stated, over budget, three bedrooms, and so on).
+
+`src/features/listings/demo/sofiaAgency.ts` adds 4 listings from a second made-up agency ("PROPORA demo agency"), to try how the same home listed by two agencies is handled. Three are the same homes as demo listings 002, 003 and 012, rounded a little differently and at a slightly different price; the app shows each of them once, at the lower price, and names the other source on the card ("ve 1 kaynakta daha") and on the listing. The fourth is a different flat in Mladost 1 that looks alike (another floor) and stays separate.
+
+**Same home, several sources.** `src/features/listings/dedupe.ts` merges two listings only when the evidence agrees: different sources; same market, type, currency and bedrooms; floor area within 2 % (at least 1 m²); price within 5 %; same neighbourhood or within 150 m; and the same floor, number of floors and year wherever both listings state them. The cheapest copy is kept; the others stay reachable through their own links. With a live feed this applies across agencies in the same way. Demo listings are always labelled "Örnek" / "Demo" and never mixed with live ones.
 
 ### Demo rentals
 

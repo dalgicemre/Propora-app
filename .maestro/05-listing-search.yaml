@@ -1,4 +1,4 @@
-# Acceptance flow: a first-time user opens Discover, searches within a budget,
+# Acceptance flow: a first-time user lands on Discover, searches within a budget,
 # opens a matching property and starts an investment analysis without copying
 # a link or typing the asking price. Uses the labelled demo listings for Sofia.
 appId: ${APP_ID || "com.propora.app.development"}
@@ -6,15 +6,13 @@ name: Find a property and analyze it
 ---
 - clearState
 - launchApp
+# The app opens on Discover. Run the suggested example search so the
+# preferences appear as chips; the full search screen opens from the filters
+# chip after them, holding the same preferences. This flow starts from none.
 - tapOn:
-    id: "onboarding-start"
-- tapOn:
-    id: "onboarding-skip"
-- tapOn:
-    id: "onboarding-home"
-- tapOn: "Discover"
-# The full search screen opens from the filters chip after the preferences,
-# holding the same preferences; this flow starts from none.
+    id: "discover-try-example"
+- assertVisible:
+    id: "criterion-price"
 - tapOn:
     id: "assistant-all-filters"
 - assertVisible:

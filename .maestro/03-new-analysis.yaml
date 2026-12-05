@@ -4,12 +4,6 @@ name: New analysis, preview and save
 ---
 - clearState
 - launchApp
-- tapOn:
-    id: "onboarding-start"
-- tapOn:
-    id: "onboarding-skip"
-- tapOn:
-    id: "onboarding-home"
 - tapOn: "Analyze"
 - tapOn:
     id: "new-analysis"

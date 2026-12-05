@@ -1,0 +1,18 @@
+# A new user lands on Discover (Keşfet) with no questionnaire: one search
+# field, the microphone, and every home for sale in the city until they say
+# what they want. The investor profile stays optional, under Profile.
+appId: ${APP_ID || "com.propora.app.development"}
+name: Opens on Discover, no questionnaire
+---
+- clearState
+- launchApp
+- assertVisible:
+    id: "discover-screen"
+- assertNotVisible:
+    id: "onboarding-welcome"
+- assertVisible:
+    id: "discover-first"
+- assertVisible:
+    id: "assistant-mic"
+- assertVisible:
+    id: "assistant-result-1-price"

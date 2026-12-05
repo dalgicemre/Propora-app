@@ -4,12 +4,7 @@ name: Explore sample data
 ---
 - clearState
 - launchApp
-- tapOn:
-    id: "onboarding-start"
-- tapOn:
-    id: "onboarding-skip"
-- tapOn:
-    id: "onboarding-home"
+- tapOn: "Overview"
 - scrollUntilVisible:
     element:
       id: "explore-sample-data"
