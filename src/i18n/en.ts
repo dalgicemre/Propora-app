@@ -790,6 +790,7 @@ export const en = {
     rooms: 'Rooms',
     roomsValue: '{{count}} (living room included)',
     roomsSource: 'The listing says “{{text}}”',
+    roomWords: 'Size in the listing’s words',
     save: 'Save listing',
     savedListing: 'Saved',
     floor: 'Floor',

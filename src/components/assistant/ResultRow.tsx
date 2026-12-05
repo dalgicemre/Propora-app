@@ -10,25 +10,12 @@ import { Badge, Card, Icon, Text, type BadgeTone } from '@/components/ui';
 import { parkingStatus, type ParkingStatus } from '@/features/listings/filter';
 import { nearestMetro } from '@/features/listings/metro/distance';
 import type { Listing } from '@/features/listings/types';
-import { useFormat, type Formatters } from '@/hooks/useFormat';
+import { useMetroLabel } from '@/features/listings/metro/useMetroLabel';
+import { useFormat } from '@/hooks/useFormat';
 import { useTranslation } from '@/i18n';
 import { useTheme } from '@/theme/ThemeProvider';
 
 export const PARKING_TONE: Readonly<Record<ParkingStatus, BadgeTone>> = { confirmed: 'positive', none: 'negative', unknown: 'neutral' };
-
-export function distanceLabel(meters: number, fmt: Formatters): string {
-  return meters >= 1000 ? `${fmt.number(meters / 1000, 1)} km` : `${fmt.number(meters)} m`;
-}
-
-/** "≈ 360 m to Musagenitsa metro", or that the distance is unknown. */
-export function useMetroLabel(listing: Listing): string {
-  const { t } = useTranslation();
-  const fmt = useFormat();
-  const metro = nearestMetro(listing);
-  if (!metro) return t('assistant.metro.unknown');
-  const values = { distance: distanceLabel(metro.meters, fmt), station: metro.station.name };
-  return metro.approximate ? t('assistant.metro.approx', values) : t('assistant.metro.distance', values);
-}
 
 export function ResultRow({
   listing,
@@ -45,7 +32,7 @@ export function ResultRow({
   const fmt = useFormat();
   const { colors, spacing, radii } = useTheme();
   const parking = parkingStatus(listing);
-  const metroLabel = useMetroLabel(listing);
+  const metroLabel = useMetroLabel(listing) ?? t('assistant.metro.unknown');
   const hasMetro = !!nearestMetro(listing);
   const price = fmt.money(listing.price, listing.currency, { wholeUnits: true });
   const size = [

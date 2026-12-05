@@ -18,7 +18,9 @@ import { Badge, Button, Card, Icon, Screen, Section, Skeleton, Text } from '@/co
 import { useAnalyses } from '@/data/hooks';
 import { countryName } from '@/domain/reference';
 import { pricePerSqm } from '@/features/listings/filter';
+import { useMetroLabel } from '@/features/listings/metro/useMetroLabel';
 import { useListing } from '@/features/listings/providers';
+import { useSavedListings } from '@/features/listings/saved';
 import type { Listing } from '@/features/listings/types';
 import { useFormat } from '@/hooks/useFormat';
 import { useLocale } from '@/hooks/useLocale';
@@ -41,6 +43,8 @@ function ListingDetail({ listing }: { readonly listing: Listing }) {
   const { colors, spacing, radii } = useTheme();
   const analyses = useAnalyses();
   const facts = useListingFacts(listing);
+  const metro = useMetroLabel(listing);
+  const saved = useSavedListings((s) => s.items.some((x) => x.listingId === listing.id));
   const demo = listing.source.kind === 'demo';
   const url = listing.url;
   const perSqm = pricePerSqm(listing);
@@ -105,10 +109,12 @@ function ListingDetail({ listing }: { readonly listing: Listing }) {
           },
         ]
       : []),
+    ...(listing.roomDescription ? [{ label: t('listings.roomWords'), value: `“${listing.roomDescription}”` }] : []),
     {
       label: t('listings.parking'),
       value: t(`listings.parkingInfo.${listing.parking}`),
     },
+    ...(metro ? [{ label: t('assistant.compare.metro'), value: metro }] : []),
     ...(listing.listedOn ? [{ label: t('listings.listedOn'), value: fmt.date(listing.listedOn) }] : []),
   ];
 
@@ -186,6 +192,19 @@ function ListingDetail({ listing }: { readonly listing: Listing }) {
             </Text>
           ) : null}
           <Text variant="title2">{listing.title}</Text>
+          <Button
+            label={saved ? t('listings.savedListing') : t('listings.save')}
+            icon={saved ? 'bookmarkFilled' : 'bookmark'}
+            variant="secondary"
+            size="sm"
+            onPress={() => {
+              if (saved) useSavedListings.getState().remove(listing.id);
+              else if (useSavedListings.getState().save(listing)) track('listing_saved', { mode: listing.source.kind, from: 'detail' });
+            }}
+            accessibilityHint={saved ? t('saved.remove') : undefined}
+            style={{ alignSelf: 'flex-start', marginVertical: spacing.xs }}
+            testID="listing-save"
+          />
           <View
             style={{
               flexDirection: 'row',

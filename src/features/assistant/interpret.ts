@@ -15,7 +15,7 @@
 import { parseListingQuery, type InferredFilters, type ParsedListingQuery } from '@/features/listings/query';
 import type { ListingFilters, ListingSort } from '@/features/listings/types';
 
-import { acceptPlan, type AssistantAction, type AssistantPlan, type CriteriaPatch, type ResultRef } from './plan';
+import { acceptPlan, MAX_RESULTS, type AssistantAction, type AssistantPlan, type CriteriaPatch, type ResultRef } from './plan';
 
 export interface InterpretContext {
   readonly criteria: ListingFilters;
@@ -28,6 +28,7 @@ export interface InterpretContext {
 
 type Verb = 'save' | 'compare' | 'analyze' | 'explain_rent' | 'select';
 
+/** Turkish ordinals by stem ("ikinci", "ikinciyi", "ikinciyle"), with ASCII spellings. */
 const TR_ORDINALS: readonly (readonly [string, number])[] = [
   ['birinci', 1],
   ['ikinci', 2],
@@ -43,7 +44,38 @@ const TR_ORDINALS: readonly (readonly [string, number])[] = [
   ['sekizinci', 8],
   ['dokuzuncu', 9],
   ['onuncu', 10],
+  ['yirminci', 20],
+  ['otuzuncu', 30],
+  ['kırkıncı', 40],
+  ['kirkinci', 40],
+  ['ellinci', 50],
+  ['altmışıncı', 60],
+  ['altmisinci', 60],
+  ['yetmişinci', 70],
+  ['yetmisinci', 70],
+  ['sekseninci', 80],
+  ['doksanıncı', 90],
+  ['doksaninci', 90],
+  ['yüzüncü', 100],
+  ['yuzuncu', 100],
 ];
+/** Tens before a unit ordinal: "on ikinci" is the 12th. */
+const TR_TENS: Readonly<Record<string, number>> = {
+  on: 10,
+  yirmi: 20,
+  otuz: 30,
+  kırk: 40,
+  kirk: 40,
+  elli: 50,
+  altmış: 60,
+  altmis: 60,
+  yetmiş: 70,
+  yetmis: 70,
+  seksen: 80,
+  doksan: 90,
+};
+/** Any Turkish ordinal ending, so an ordinal the app cannot read is asked about, never guessed. */
+const TR_ORDINAL_SUFFIX = /^\p{L}{2,}(ıncı|inci|uncu|üncü|nci|ncı|ncu|ncü)/u;
 const EN_ORDINALS: Readonly<Record<string, number>> = {
   first: 1,
   second: 2,
@@ -55,16 +87,16 @@ const EN_ORDINALS: Readonly<Record<string, number>> = {
   eighth: 8,
   ninth: 9,
   tenth: 10,
-  '1st': 1,
-  '2nd': 2,
-  '3rd': 3,
-  '4th': 4,
-  '5th': 5,
-  '6th': 6,
-  '7th': 7,
-  '8th': 8,
-  '9th': 9,
-  '10th': 10,
+  eleventh: 11,
+  twelfth: 12,
+  thirteenth: 13,
+  fourteenth: 14,
+  fifteenth: 15,
+  sixteenth: 16,
+  seventeenth: 17,
+  eighteenth: 18,
+  nineteenth: 19,
+  twentieth: 20,
 };
 /** Words that point at the selected result: "bunun", "this one", "it". */
 const THIS_WORDS = new Set(['bu', 'bunun', 'bunu', 'buna', 'bununla', 'bundan', 'onun', 'onu', 'ona', 'onunla', 'this', 'it', 'its', 'that']);
@@ -107,16 +139,29 @@ function words(text: string): string[] {
     .replace(/İ/g, 'i')
     .toLowerCase()
     .replace(/#(\d)/g, '# $1')
+    // "2. ilan" is "the 2nd listing" in Turkish; "2 ilan" (no dot) is a count, and "2. kat" a floor.
+    .replace(/(^|\s)(\d{1,3})\.(?=\s+(ilan|sonuç|sonuc|daire|ev|mülk|mulk|seçenek|secenek))/gu, '$1# $2')
     .replace(/[,.;:!?()"“”„«»]/g, ' ')
     .split(/\s+/)
     .map((w) => w.split(/['’]/)[0] ?? '')
     .filter((w) => w !== '');
 }
 
-function trOrdinal(w: string): number | undefined {
-  if (w.startsWith('ilk')) return 1;
-  for (const [stem, n] of TR_ORDINALS) if (w.startsWith(stem)) return n;
+function trOrdinal(w: string, previous: string | undefined): number | undefined {
+  if (w === 'ilk' || w.startsWith('ilki')) return 1;
+  for (const [stem, n] of TR_ORDINALS) {
+    if (!w.startsWith(stem)) continue;
+    const tens = n < 10 && previous ? TR_TENS[previous] : undefined;
+    return (tens ?? 0) + n;
+  }
   return undefined;
+}
+
+function enOrdinal(w: string): number | undefined {
+  const word = EN_ORDINALS[w];
+  if (word !== undefined) return word;
+  const digits = /^(\d{1,3})(st|nd|rd|th)$/.exec(w);
+  return digits ? Number(digits[1]) : undefined;
 }
 
 function isLast(w: string): boolean {
@@ -133,6 +178,8 @@ function verbOf(w: string): { verb: Verb; lang: 'tr' | 'en' } | undefined {
 interface Mention {
   readonly at: number;
   readonly ref?: ResultRef;
+  /** An ordinal the app could not read, such as a misheard word: the user is asked which result they mean. */
+  readonly unreadable?: boolean;
   readonly verb?: Verb;
   readonly lang?: 'tr' | 'en';
 }
@@ -140,21 +187,22 @@ interface Mention {
 function mentions(ws: readonly string[], resultCount: number): Mention[] {
   const out: Mention[] = [];
   ws.forEach((w, at) => {
-    const ordinal = trOrdinal(w) ?? EN_ORDINALS[w];
+    const ordinal = trOrdinal(w, ws[at - 1]) ?? enOrdinal(w);
     if (ordinal !== undefined) {
-      out.push({ at, ref: { kind: 'position', position: ordinal } });
+      out.push(ordinal >= 1 && ordinal <= MAX_RESULTS ? { at, ref: { kind: 'position', position: ordinal } } : { at, unreadable: true });
+      return;
+    }
+    if (TR_ORDINAL_SUFFIX.test(w)) {
+      out.push({ at, unreadable: true });
       return;
     }
     if (isLast(w) && resultCount > 0) {
       out.push({ at, ref: { kind: 'position', position: resultCount } });
       return;
     }
-    if (/^\d{1,2}$/.test(w) && NUMBER_MARKERS.has(ws[at - 1] ?? '')) {
-      out.push({ at, ref: { kind: 'position', position: Number(w) } });
-      return;
-    }
-    if (/^\d{1,2}$/.test(w) && (ws[at + 1] === 'numaralı' || ws[at + 1] === 'numarali')) {
-      out.push({ at, ref: { kind: 'position', position: Number(w) } });
+    if (/^\d{1,3}$/.test(w) && (NUMBER_MARKERS.has(ws[at - 1] ?? '') || ws[at + 1] === 'numaralı' || ws[at + 1] === 'numarali')) {
+      const n = Number(w);
+      out.push(n >= 1 && n <= MAX_RESULTS ? { at, ref: { kind: 'position', position: n } } : { at, unreadable: true });
       return;
     }
     if (THIS_WORDS.has(w)) {
@@ -244,6 +292,7 @@ function criteriaActions(parsed: ParsedListingQuery, ws: readonly string[], ctx:
 
 function refActions(ws: readonly string[], ctx: InterpretContext): { actions: AssistantAction[]; mentionedRefs: boolean } {
   const ms = mentions(ws, ctx.resultCount);
+  if (ms.some((m) => m.unreadable)) return { actions: [{ type: 'clarify', topic: 'which_result', choices: [] }], mentionedRefs: true };
   const refs = ms.filter((m) => m.ref);
   const verbs = ms.filter((m) => m.verb);
   const actions: AssistantAction[] = [];
@@ -296,6 +345,9 @@ export function interpretLocally(utterance: string, ctx: InterpretContext): Assi
   }
 
   const { actions: refs } = refActions(ws, ctx);
+  // "Which one?" is asked on its own, before anything else in the request is done.
+  const refClarify = refs.find((a) => a.type === 'clarify');
+  if (refClarify) return { actions: [refClarify] };
   const criteria = refs.some((a) => a.type === 'explain_rent') ? [] : criteriaActions(parsed, ws, ctx);
   const clarify = criteria.find((a) => a.type === 'clarify');
   if (clarify) return finish({ actions: [clarify] }, ctx);

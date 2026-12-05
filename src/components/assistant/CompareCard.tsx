@@ -9,13 +9,14 @@ import { Pressable, View } from 'react-native';
 import { Badge, Card, Text } from '@/components/ui';
 import { useAssistantStore } from '@/features/assistant/store';
 import { parkingStatus, pricePerSqm } from '@/features/listings/filter';
+import { useMetroLabel } from '@/features/listings/metro/useMetroLabel';
 import { DEFAULT_VACANCY, estimateRent, listingYields } from '@/features/listings/rentEvidence';
 import type { Listing, RentalListing } from '@/features/listings/types';
 import { useFormat } from '@/hooks/useFormat';
 import { useTranslation } from '@/i18n';
 import { useTheme } from '@/theme/ThemeProvider';
 
-import { PARKING_TONE, useMetroLabel } from './ResultRow';
+import { PARKING_TONE } from './ResultRow';
 
 interface Item {
   readonly listing: Listing;
@@ -143,7 +144,8 @@ function CompareFacts({ columns }: { readonly columns: readonly { key: string; l
 }
 
 function MetroCell({ listing }: { readonly listing: Listing }) {
-  const label = useMetroLabel(listing);
+  const { t } = useTranslation();
+  const label = useMetroLabel(listing) ?? t('assistant.compare.unknown');
   return (
     <Text variant="footnote" style={{ flex: 1 }}>
       {label}

@@ -10,6 +10,7 @@ import { countryName, flag } from '@/domain/reference';
 import { OPPORTUNITY_STATUSES, type OpportunityStatus } from '@/domain/types';
 import { MARKETS, marketsInCountry } from '@/features/listings/markets';
 import { hasLiveSource } from '@/features/listings/providers';
+import { useSavedListings } from '@/features/listings/saved';
 import { useLocale } from '@/hooks/useLocale';
 import { useTranslation } from '@/i18n';
 import { useProfile } from '@/stores/profile';
@@ -21,6 +22,7 @@ export default function DiscoverScreen() {
   const locale = useLocale();
   const analyses = useAnalyses();
   const targets = useProfile((s) => s.targetCountries);
+  const savedListings = useSavedListings((s) => s.items.length);
 
   const counts = useMemo(() => {
     const m = new Map<OpportunityStatus, number>();
@@ -82,7 +84,22 @@ export default function DiscoverScreen() {
         </View>
       </Section>
 
-      <Section title={t('discover.pipeline')} actionLabel={total ? t('common.viewAll') : undefined} onAction={() => router.push('/saved')}>
+      <Section
+        title={t('discover.pipeline')}
+        actionLabel={total || savedListings ? t('common.viewAll') : undefined}
+        onAction={() => router.push('/saved')}
+      >
+        {savedListings ? (
+          <Card padded={false} style={{ paddingHorizontal: spacing.lg }}>
+            <ListRow
+              icon="bookmarkFilled"
+              title={t('saved.listings')}
+              subtitle={String(savedListings)}
+              onPress={() => router.push('/saved')}
+              testID="discover-saved-listings"
+            />
+          </Card>
+        ) : null}
         {total === 0 ? (
           <Card tone="muted">
             <Text variant="footnote" color="textSecondary">

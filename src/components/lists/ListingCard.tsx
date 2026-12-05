@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import { Badge, Card, Icon, Text, type IconName } from '@/components/ui';
 import { pricePerSqm } from '@/features/listings/filter';
+import { useMetroLabel } from '@/features/listings/metro/useMetroLabel';
 import type { Listing } from '@/features/listings/types';
 import { useFormat } from '@/hooks/useFormat';
 import { useTranslation } from '@/i18n';
@@ -12,6 +13,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 export function useListingFacts(listing: Listing): { icon: IconName; label: string }[] {
   const { t } = useTranslation();
   const fmt = useFormat();
+  const metro = useMetroLabel(listing);
   const facts: { icon: IconName; label: string }[] = [];
   if (listing.areaSqm) facts.push({ icon: 'area', label: t('listings.area', { value: fmt.number(listing.areaSqm) }) });
   if (listing.bedrooms !== undefined) {
@@ -21,6 +23,7 @@ export function useListingFacts(listing: Listing): { icon: IconName; label: stri
     });
   }
   if (listing.propertyType !== 'land') facts.push({ icon: 'parking', label: t(`listings.parkingInfo.${listing.parking}`) });
+  if (metro) facts.push({ icon: 'metro', label: metro });
   return facts;
 }
 
@@ -102,6 +105,11 @@ export function ListingCard({ listing, onPress }: { readonly listing: Listing; r
             {location}
           </Text>
         </View>
+        {listing.roomDescription ? (
+          <Text variant="caption" color="textTertiary">
+            {t('listings.roomsSource', { text: listing.roomDescription })}
+          </Text>
+        ) : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md, marginTop: spacing.xs }}>
           {facts.map((f) => (
             <View key={f.icon} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>

@@ -1,13 +1,15 @@
-/** Saved opportunities, filtered by pipeline stage. */
+/** Saved listings, then saved analyses filtered by pipeline stage. */
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { ErrorView, LoadingList } from '@/components/common/StateViews';
 import { AnalysisRow } from '@/components/lists/AnalysisRow';
-import { Card, Chip, EmptyState, Screen } from '@/components/ui';
+import { SavedListingRow } from '@/components/lists/SavedListingRow';
+import { Card, Chip, EmptyState, Screen, Section, Text } from '@/components/ui';
 import { useAnalyses } from '@/data/hooks';
 import { OPPORTUNITY_STATUSES, type OpportunityStatus } from '@/domain/types';
+import { useSavedListings } from '@/features/listings/saved';
 import { useTranslation } from '@/i18n';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -22,6 +24,8 @@ export default function SavedScreen() {
   const { t } = useTranslation();
   const { spacing } = useTheme();
   const analyses = useAnalyses();
+  const savedListings = useSavedListings((s) => s.items);
+  const removeListing = useSavedListings((s) => s.remove);
   const [filter, setFilter] = useState<Filter>(isStatus(params.status) ? params.status : 'all');
 
   const items = (analyses.data ?? [])
@@ -31,6 +35,25 @@ export default function SavedScreen() {
 
   return (
     <Screen underHeader testID="saved-screen">
+      {savedListings.length ? (
+        <Section title={t('saved.listings')} caption={t('saved.listingsHint')}>
+          <Card padded={false} style={{ paddingHorizontal: spacing.lg }} testID="saved-listings">
+            {savedListings.map((item, i) => (
+              <SavedListingRow
+                key={item.listingId}
+                item={item}
+                divider={i < savedListings.length - 1}
+                onRemove={() => removeListing(item.listingId)}
+              />
+            ))}
+          </Card>
+        </Section>
+      ) : null}
+      {savedListings.length ? (
+        <Text variant="overline" color="textSecondary" accessibilityRole="header" style={{ marginBottom: spacing.md }}>
+          {t('saved.opportunities')}
+        </Text>
+      ) : null}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: spacing.lg, marginHorizontal: -spacing.xs }}>
         <View style={{ flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.xs }}>
           {(['all', ...OPPORTUNITY_STATUSES] as const).map((s) => (

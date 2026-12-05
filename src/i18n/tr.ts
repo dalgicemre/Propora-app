@@ -787,6 +787,7 @@ export const tr: Translation = {
     rooms: 'Oda',
     roomsValue: '{{count}} (salon dahil)',
     roomsSource: 'İlanda “{{text}}” yazıyor',
+    roomWords: 'İlandaki büyüklük ifadesi',
     save: 'İlanı kaydet',
     savedListing: 'Kayıtlı',
     floor: 'Kat',
