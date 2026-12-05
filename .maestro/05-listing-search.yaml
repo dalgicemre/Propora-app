@@ -1,0 +1,56 @@
+# Acceptance flow: a first-time user opens Discover, searches within a budget,
+# opens a matching property and starts an investment analysis without copying
+# a link or typing the asking price. Uses the labelled demo listings for Sofia.
+appId: ${APP_ID || "com.propora.app.development"}
+name: Find a property and analyze it
+---
+- clearState
+- launchApp
+- tapOn:
+    id: "onboarding-start"
+- tapOn:
+    id: "onboarding-skip"
+- tapOn:
+    id: "onboarding-home"
+- tapOn: "Discover"
+- tapOn:
+    id: "discover-search"
+- assertVisible:
+    id: "listings-demo-banner"
+- tapOn:
+    id: "listings-query"
+- inputText: "Apartments for sale in Sofia, €100,000–€150,000, with one or two bedrooms and parking"
+- hideKeyboard
+- tapOn:
+    id: "listings-query-apply"
+- assertVisible:
+    id: "listings-understood"
+- assertVisible: "Parking: Required"
+- scrollUntilVisible:
+    element:
+      id: "listing-sofia-003"
+- tapOn:
+    id: "listing-sofia-003"
+- assertVisible:
+    id: "listing-screen"
+- assertVisible: "Demo listing"
+- tapOn:
+    id: "listing-analyze"
+- assertVisible:
+    id: "from-listing-screen"
+# The asking price comes from the listing; only the rent is typed.
+- assertVisible: ".*112,000.*"
+- tapOn:
+    id: "from-listing-rent"
+- inputText: "600"
+- hideKeyboard
+- tapOn:
+    id: "from-listing-calculate"
+- assertVisible:
+    id: "analysis-preview"
+- tapOn:
+    id: "preview-save"
+- assertVisible:
+    id: "analysis-detail"
+- assertVisible:
+    id: "analysis-listing-origin"
