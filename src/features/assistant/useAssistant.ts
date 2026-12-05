@@ -27,7 +27,7 @@ import { useSettings } from '@/stores/settings';
 
 import { analysisHref } from './analysisLink';
 import { executePlan, type ExecutionResult } from './execute';
-import { interpretLocally } from './interpret';
+import { askForCity, interpretLocally } from './interpret';
 import type { AssistantPlan } from './plan';
 import { interpretRemotely, remoteAssistantStatus, RemoteAssistantError } from './remote';
 import { composeReply } from './reply';
@@ -141,7 +141,7 @@ export function useAssistant(): AssistantView {
       const remote = remoteAssistantStatus();
       if (remote === 'ready') {
         try {
-          plan = await interpretRemotely(
+          const remotePlan = await interpretRemotely(
             buildAssistantRequest({
               utterance,
               locale: i18n.language === 'tr' ? 'tr' : 'en',
@@ -152,6 +152,7 @@ export function useAssistant(): AssistantView {
               turns: store.turns,
             }),
           );
+          plan = askForCity(remotePlan, ctx.hasSearch);
           interpreter = 'ai';
         } catch (e) {
           fallbackReason = e instanceof RemoteAssistantError ? e.code : 'unavailable';

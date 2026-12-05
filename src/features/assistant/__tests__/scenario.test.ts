@@ -5,7 +5,7 @@
  * first page of results), exactly as on screen.
  */
 import { executePlan, type ExecutionResult } from '@/features/assistant/execute';
-import { interpretLocally } from '@/features/assistant/interpret';
+import { askForCity, interpretLocally } from '@/features/assistant/interpret';
 import type { AssistantPlan } from '@/features/assistant/plan';
 import { buildAssistantRequest } from '@/features/assistant/request';
 import { voiceStatusForError } from '@/features/assistant/useVoiceInput';
@@ -216,6 +216,64 @@ describe('other requests', () => {
     ]);
     expect(chat.say("What is this one's rent estimate based on?").plan.actions).toEqual([{ type: 'explain_rent', ref: { kind: 'selected' } }]);
     expect(chat.say('Parking is a must').plan.actions).toEqual([{ type: 'update_criteria', mode: 'refine', patch: { parking: 'required' } }]);
+  });
+
+  it('lowers the budget from "Bütçeyi 140 bine indir" without asking, keeping the rest of the search', () => {
+    const chat = conversation();
+    chat.say('Sofya’da 150 bin avroya kadar, kiraya verebileceğim 1+1 veya 2+1 bir daire bul. Otopark olursa iyi olur.');
+    chat.say('Sadece otoparklıları göster');
+    const before = chat.criteria;
+    const { plan, result } = chat.say('Bütçeyi 140 bine indir.');
+    expect(plan.actions).toEqual([{ type: 'update_criteria', mode: 'refine', patch: { maxPrice: '140000' } }]);
+    expect(result.criteria).toEqual({ ...before, maxPrice: '140000' });
+    expect(result.results.length).toBeGreaterThan(0);
+    expect(result.results.every((l) => Number(l.price) <= 140_000 && parkingStatus(l) === 'confirmed')).toBe(true);
+  });
+
+  it('still asks whether a lone amount is the highest or the lowest price when nothing says which', () => {
+    const chat = conversation();
+    chat.say('Sofya’da 150 bin euroya kadar daire');
+    const { plan } = chat.say('140 bin olsun');
+    expect(plan.actions[0]).toMatchObject({ type: 'clarify', topic: 'budget_bound' });
+  });
+
+  it('asks only for the city when a first search names none, and the answer runs the whole search', () => {
+    const { plan } = conversation().say('150 bin avroya kadar 1+1 daire bul, otopark olursa iyi olur');
+    expect(plan.actions).toEqual([
+      {
+        type: 'clarify',
+        topic: 'city',
+        choices: [
+          {
+            mode: 'new',
+            patch: {
+              propertyType: 'apartment',
+              maxPrice: '150000',
+              bedrooms: ['1'],
+              roomRequest: { text: '1+1', convention: 'tr_plus' },
+              parking: 'preferred',
+              market: 'sofia',
+            },
+          },
+        ],
+      },
+    ]);
+  });
+
+  it('does not ask for the city again once a search is running', () => {
+    const chat = conversation();
+    chat.say('Sofya’da 150 bin euroya kadar daire');
+    expect(chat.say('2+1 daire bul').plan.actions[0]).toMatchObject({ type: 'update_criteria', mode: 'new' });
+  });
+
+  it('asks for the city for an AI assistant plan that names none on a first search', () => {
+    const plan: AssistantPlan = { actions: [{ type: 'update_criteria', mode: 'new', patch: { maxPrice: '150000' } }, { type: 'sort', order: 'price_asc' }] };
+    expect(askForCity(plan, false)).toEqual({
+      actions: [{ type: 'clarify', topic: 'city', choices: [{ mode: 'new', patch: { maxPrice: '150000', market: 'sofia' } }] }],
+    });
+    expect(askForCity(plan, true)).toBe(plan);
+    const named: AssistantPlan = { actions: [{ type: 'update_criteria', mode: 'new', patch: { market: 'sofia', maxPrice: '150000' } }] };
+    expect(askForCity(named, false)).toBe(named);
   });
 
   it('reads the same search in English', () => {

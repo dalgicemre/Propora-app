@@ -9,7 +9,7 @@ import { create } from 'zustand';
 import type { PreferenceField } from '@/features/discover/presentation';
 import type { YieldAssumptions } from '@/features/listings/rentEvidence';
 
-import type { CriteriaPatch } from './plan';
+import type { ClarifyTopic, CriteriaPatch } from './plan';
 
 export type InputMethod = 'voice' | 'text' | 'choice';
 /** Who read the request: the AI assistant on the server, or the rules on this device. */
@@ -22,6 +22,8 @@ export type AssistantCard =
 export interface ClarifyChoice {
   readonly mode: 'new' | 'refine';
   readonly patch: CriteriaPatch;
+  /** What the question was about, so the answer is labelled by what it settles ("Sofya" for the city). */
+  readonly topic?: ClarifyTopic;
 }
 
 export interface Turn {
@@ -52,7 +54,6 @@ interface AssistantState {
   /** Per listing: the rent, vacancy and costs behind its yields. */
   readonly assumptions: Readonly<Record<string, Partial<YieldAssumptions>>>;
   addTurn(turn: Omit<Turn, 'id'>): void;
-  showMore(): void;
   setSearched(): void;
   select(id: string | undefined): void;
   setBusy(busy: boolean): void;
@@ -61,7 +62,7 @@ interface AssistantState {
   reset(): void;
 }
 
-/** Results shown at a time on Discover. */
+/** Results shown on Keşfet, and in each "Başka evler göster" batch. */
 export const PAGE_SIZE = 10;
 
 let counter = 0;
@@ -75,7 +76,6 @@ export const useAssistantStore = create<AssistantState>()((set) => ({
   changed: [],
   assumptions: {},
   addTurn: (turn) => set((s) => ({ turns: [...s.turns, { ...turn, id: `t${++counter}` }].slice(-40) })),
-  showMore: () => set((s) => ({ shown: s.shown + PAGE_SIZE })),
   // A new result list starts at the first page again.
   setSearched: () => set({ hasSearch: true, shown: PAGE_SIZE }),
   select: (selectedId) => set({ selectedId }),

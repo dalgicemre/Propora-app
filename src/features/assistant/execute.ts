@@ -161,7 +161,7 @@ export function executePlan(input: ExecutionInput): ExecutionResult {
         break;
       }
       case 'clarify':
-        choices = action.choices.map((c) => ({ mode: c.mode, patch: c.patch }));
+        choices = action.choices.map((c) => ({ mode: c.mode, patch: c.patch, topic: action.topic }));
         outcomes.push({ kind: 'clarify', topic: action.topic });
         break;
     }

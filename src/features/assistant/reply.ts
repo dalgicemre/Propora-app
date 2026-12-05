@@ -12,24 +12,7 @@ import type { Listing, ListingFilters } from '@/features/listings/types';
 import type { Formatters } from '@/hooks/useFormat';
 
 import type { Outcome } from './execute';
-import type { CriteriaPatch } from './plan';
-
-export type ChipField = 'market' | 'transaction' | 'propertyType' | 'price' | 'bedrooms' | 'parking' | 'purpose' | 'sort';
-
-export interface CriteriaChip {
-  readonly field: ChipField;
-  readonly label: string;
-  /** Whether the chip can be removed (the city and "for sale" cannot). */
-  readonly removable: boolean;
-}
-
-export function priceRangeLabel(f: Pick<ListingFilters, 'minPrice' | 'maxPrice' | 'currency'>, t: TFunction, fmt: Formatters): string {
-  const money = (v: string) => fmt.money(v, f.currency, { wholeUnits: true });
-  if (f.minPrice && f.maxPrice) return `${money(f.minPrice)} – ${money(f.maxPrice)}`;
-  if (f.minPrice) return t('listings.priceFrom', { value: money(f.minPrice) });
-  if (f.maxPrice) return t('listings.priceUpTo', { value: money(f.maxPrice) });
-  return '';
-}
+import type { ClarifyTopic, CriteriaPatch } from './plan';
 
 export function bedroomsLabel(f: Pick<ListingFilters, 'bedrooms' | 'roomRequest'>, t: TFunction): string {
   const list = f.bedrooms.map((b) => t(`listings.bedroomOption.${b}`)).join(', ');
@@ -38,42 +21,9 @@ export function bedroomsLabel(f: Pick<ListingFilters, 'bedrooms' | 'roomRequest'
   return t('assistant.chip.bedrooms', { list });
 }
 
-export function criteriaChips(f: ListingFilters, t: TFunction, fmt: Formatters): CriteriaChip[] {
-  const chips: CriteriaChip[] = [
-    { field: 'market', label: t(`markets.${f.market as 'sofia'}`), removable: false },
-    { field: 'transaction', label: t('assistant.chip.forSale'), removable: false },
-  ];
-  if (f.propertyType) chips.push({ field: 'propertyType', label: t(`propertyType.${f.propertyType}`), removable: true });
-  if (f.minPrice || f.maxPrice) chips.push({ field: 'price', label: priceRangeLabel(f, t, fmt), removable: true });
-  if (f.bedrooms.length) chips.push({ field: 'bedrooms', label: bedroomsLabel(f, t), removable: true });
-  if (f.purpose) chips.push({ field: 'purpose', label: t(`assistant.chip.purpose.${f.purpose}`), removable: true });
-  if (f.parking !== 'any') chips.push({ field: 'parking', label: t(`assistant.chip.parking.${f.parking}`), removable: true });
-  if (f.sort !== 'price_asc') chips.push({ field: 'sort', label: t(`listings.sortOption.${f.sort}`), removable: true });
-  return chips;
-}
-
-/** The criteria with one chip's field cleared. */
-export function withoutChip(f: ListingFilters, field: ChipField): ListingFilters {
-  switch (field) {
-    case 'propertyType':
-      return { ...f, propertyType: undefined };
-    case 'price':
-      return { ...f, minPrice: undefined, maxPrice: undefined };
-    case 'bedrooms':
-      return { ...f, bedrooms: [], roomRequest: undefined };
-    case 'purpose':
-      return { ...f, purpose: undefined };
-    case 'parking':
-      return { ...f, parking: 'any' };
-    case 'sort':
-      return { ...f, sort: 'price_asc' };
-    default:
-      return f;
-  }
-}
-
 /** Label for a ready-made answer to a question, written from its criteria. */
-export function choiceLabel(patch: CriteriaPatch, base: ListingFilters, t: TFunction, fmt: Formatters): string {
+export function choiceLabel(patch: CriteriaPatch, base: ListingFilters, t: TFunction, fmt: Formatters, topic?: ClarifyTopic): string {
+  if (topic === 'city' && patch.market) return t(`markets.${patch.market}`);
   if (patch.bedrooms && patch.roomRequest) {
     const n = patch.bedrooms[0] ?? '0';
     return t('assistant.choice.rooms', { text: patch.roomRequest.text, bedrooms: t(`listings.bedroomOption.${n}`) });
@@ -102,12 +52,9 @@ export function composeReply(outcomes: readonly Outcome[], c: ReplyContext): str
     switch (o.kind) {
       case 'search': {
         const count = c.results.length;
-        if (o.mode === 'new') {
-          const chips = criteriaChips(c.criteria, t, c.fmt)
-            .map((x) => x.label)
-            .join(' · ');
-          parts.push(t('assistant.reply.searchNew', { count, criteria: chips }));
-        } else {
+        // A new search is shown as chips right above the reply, so the reply does not list it again.
+        if (o.mode === 'new') parts.push(t('assistant.reply.searchNew', { count }));
+        else {
           const changes = o.changed.map((field) => changeLabel(field, c)).filter(Boolean).join(', ');
           parts.push(changes ? t('assistant.reply.searchRefine', { changes, count }) : t('assistant.reply.searchSame', { count }));
         }

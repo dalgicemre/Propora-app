@@ -16,6 +16,7 @@ export {
   type AssistantAction,
   type AssistantPlan,
   type AssistantRequest,
+  type ClarifyTopic,
   type CriteriaPatch,
   type PlanContext,
   type PlanIssue,

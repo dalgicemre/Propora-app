@@ -10,7 +10,8 @@
  * ve birinciyle karşılaştır") or to the selected one ("Bunun kira tahmini …").
  *
  * When a request could mean two things that give different results, it asks
- * (room counts, a lone price on a change). Otherwise it acts.
+ * (room counts, a lone price on a change). A first search that names no city
+ * asks for the city alone (`askForCity`). Otherwise it acts.
  */
 import { parseListingQuery, type InferredFilters, type ParsedListingQuery } from '@/features/listings/query';
 import type { ListingFilters, ListingSort } from '@/features/listings/types';
@@ -271,9 +272,10 @@ function criteriaActions(parsed: ParsedListingQuery, ws: readonly string[], ctx:
     ];
   }
 
-  // A lone price while changing a search: the highest or the lowest?
+  // A lone price while changing a search: the highest or the lowest? "Bütçe", "budget" settles it: a budget is a ceiling.
   if (mode === 'refine' && parsed.bareAmount && Object.keys(patch).every((k) => k === 'maxPrice' || k === 'currency')) {
     const { value } = parsed.bareAmount;
+    if (namesBudget(ws)) return [{ type: 'update_criteria', mode, patch: { ...patch, maxPrice: value } }];
     return [
       {
         type: 'clarify',
@@ -288,6 +290,11 @@ function criteriaActions(parsed: ParsedListingQuery, ws: readonly string[], ctx:
 
   if (!Object.keys(patch).length) return [];
   return [{ type: 'update_criteria', mode, patch }];
+}
+
+/** "Bütçeyi 140 bine indir", "lower the budget to 140k", "tavanı …": the amount is the highest price. */
+function namesBudget(ws: readonly string[]): boolean {
+  return ws.some((w) => w.startsWith('bütçe') || w.startsWith('butce') || w.startsWith('budget') || w.startsWith('tavan') || w === 'ceiling');
 }
 
 function refActions(
@@ -368,5 +375,18 @@ export function interpretLocally(utterance: string, ctx: InterpretContext): Assi
 
 function finish(plan: AssistantPlan, ctx: InterpretContext): AssistantPlan {
   const accepted = acceptPlan(plan, { resultCount: ctx.resultCount, hasSelection: ctx.hasSelection });
-  return accepted.ok ? accepted.plan : { actions: [{ type: 'clarify', topic: 'not_understood', choices: [] }] };
+  return accepted.ok ? askForCity(accepted.plan, ctx.hasSearch) : { actions: [{ type: 'clarify', topic: 'not_understood', choices: [] }] };
+}
+
+/**
+ * A first search that names no city asks for the city, and for nothing else:
+ * the one ready answer carries everything else the user said, so a tap runs
+ * the whole search. Applied to the AI assistant's plans too.
+ */
+export function askForCity(plan: AssistantPlan, hasSearch: boolean): AssistantPlan {
+  if (hasSearch) return plan;
+  const updates = plan.actions.filter((a): a is Extract<AssistantAction, { type: 'update_criteria' }> => a.type === 'update_criteria');
+  if (!updates.length || updates.some((a) => a.patch.market)) return plan;
+  const patch: CriteriaPatch = Object.assign({}, ...updates.map((a) => a.patch), { market: 'sofia' });
+  return { actions: [{ type: 'clarify', topic: 'city', choices: [{ mode: 'new', patch }] }] };
 }

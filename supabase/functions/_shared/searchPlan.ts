@@ -31,7 +31,8 @@ export const SORT_ORDERS = ['price_asc', 'price_desc', 'price_per_sqm', 'newest'
  * Bulgarian room counts (the living room is a room) or plain bedrooms.
  */
 export const ROOM_CONVENTIONS = ['tr_plus', 'bg_rooms', 'bedrooms'] as const;
-export const CLARIFY_TOPICS = ['room_count', 'budget_bound', 'which_result', 'unsupported_market', 'not_understood'] as const;
+export const CLARIFY_TOPICS = ['city', 'room_count', 'budget_bound', 'which_result', 'unsupported_market', 'not_understood'] as const;
+export type ClarifyTopic = (typeof CLARIFY_TOPICS)[number];
 export const LISTING_PARKING = ['garage', 'parking_space', 'none', 'not_stated'] as const;
 
 /** Largest result list a plan may refer to. */
