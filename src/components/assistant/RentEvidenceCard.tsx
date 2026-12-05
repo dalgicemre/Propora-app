@@ -14,6 +14,7 @@ import { View } from 'react-native';
 
 import { KeyValue } from '@/components/common/KeyValue';
 import { Badge, Button, Card, Icon, NumberField, Text } from '@/components/ui';
+import { areaDigits } from '@/features/listings/area';
 import { analysisHref } from '@/features/assistant/analysisLink';
 import { useAssistantStore } from '@/features/assistant/store';
 import {
@@ -143,7 +144,7 @@ function ComparableRow({ comparable }: { readonly comparable: RentComparable }) 
   const r = comparable.rental;
   const url = r.url;
   const facts = [
-    r.areaSqm ? t('listings.area', { value: fmt.number(r.areaSqm) }) : undefined,
+    r.areaSqm ? t('listings.area', { value: fmt.number(r.areaSqm, areaDigits(r.areaSqm)) }) : undefined,
     comparable.rentPerSqm ? t('assistant.rent.perSqm', { value: fmt.money(comparable.rentPerSqm.toFixed(2), r.currency) }) : undefined,
     r.furnished === undefined ? undefined : r.furnished ? t('assistant.rent.furnished') : t('assistant.rent.unfurnished'),
     r.roomDescription,

@@ -5,7 +5,7 @@
  */
 import { View } from 'react-native';
 
-import { Icon, Text } from '@/components/ui';
+import { Text } from '@/components/ui';
 import { sourceName } from '@/features/listings/sourceName';
 import type { Listing, ListingSourceKind } from '@/features/listings/types';
 import { useFormat } from '@/hooks/useFormat';
@@ -15,7 +15,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 export function DataStatus({ mode, listings }: { readonly mode: ListingSourceKind; readonly listings: readonly Listing[] }) {
   const { t } = useTranslation();
   const fmt = useFormat();
-  const { colors, spacing, radii } = useTheme();
+  const { colors, spacing } = useTheme();
   const fixed = listings.find((l) => l.source.fixedCopy)?.source;
   const latest = listings.reduce<string | undefined>((at, l) => (!at || l.retrievedAt > at ? l.retrievedAt : at), undefined);
 
@@ -42,18 +42,15 @@ export function DataStatus({ mode, listings }: { readonly mode: ListingSourceKin
         flexDirection: 'row',
         gap: spacing.sm,
         alignItems: 'flex-start',
-        paddingVertical: spacing.sm,
-        paddingHorizontal: spacing.md,
-        borderRadius: radii.sm,
+        paddingVertical: 2,
+        paddingLeft: spacing.sm,
         borderLeftWidth: 3,
         borderLeftColor: mode === 'live' ? colors.positive : colors.accent,
-        backgroundColor: colors.surfaceMuted,
       }}
       accessible
       accessibilityLabel={[title, body].filter(Boolean).join('. ')}
       testID={mode === 'demo' ? 'assistant-demo-notice' : 'discover-data-status'}
     >
-      <Icon name="info" size={15} color={colors.textSecondary} style={{ marginTop: 1 }} />
       <Text variant="caption" color="textSecondary" style={{ flex: 1 }}>
         <Text variant="caption" weight="semibold" color="text">
           {title}

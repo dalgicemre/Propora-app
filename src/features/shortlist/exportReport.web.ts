@@ -27,8 +27,8 @@ export async function exportReport(html: string, title: string): Promise<void> {
   await loaded;
   const win = frame.contentWindow;
   if (!win) throw new Error('report_not_loaded');
-  // The frame stays until the dialog closes, so the browser can finish printing it.
-  win.addEventListener('afterprint', () => setTimeout(() => frame.remove(), 1_000));
+  // The frame stays until the next export replaces it, or a minute after the dialog closes: some browsers print after afterprint.
+  win.addEventListener('afterprint', () => setTimeout(() => frame.remove(), 60_000));
   win.focus();
   win.print();
 }

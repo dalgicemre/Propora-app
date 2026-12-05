@@ -48,7 +48,8 @@ export function ShortlistRow({
   const area = home.areaSqm ? t('listings.area', { value: fmt.number(home.areaSqm, D(home.areaSqm).isInteger() ? 0 : 2) }) : undefined;
   const floor = home.floor === undefined ? undefined : home.totalFloors ? t('discover.card.floorOf', { floor: home.floor, total: home.totalFloors }) : t('discover.card.floor', { floor: home.floor });
   const facts = [home.bedrooms === undefined ? undefined : layoutLabel(home.bedrooms, lang), area, floor, home.building].filter(Boolean).join(' · ');
-  const place = placeOf(home, t) || home.title;
+  // The district alone fits the row; the city is the same for every home of a search.
+  const place = home.neighborhood ?? (placeOf(home, t) || home.title);
   const source = home.copiedOn
     ? t('discover.card.fixedCopy', { name: home.sourceName, date: fmt.date(home.copiedOn) })
     : home.kind === 'demo'
@@ -121,7 +122,7 @@ export function ShortlistRow({
       </View>
 
       <Text variant="caption" color="textSecondary" testID={`${testID}-source`}>
-        {missing ? `${source} · ${t('shortlist.missing')}` : `${source} · ${t('shortlist.savedOn', { date: fmt.date(item.savedAt.slice(0, 10)) })}`}
+        {missing ? `${source} · ${t('shortlist.missing')}` : source}
       </Text>
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>

@@ -110,23 +110,22 @@ No audio is stored. The words of a request stay on the device unless the AI assi
 
 **Simulated speech** replaces the browser's speech recognition with a test double that reports listening, interim words, a final transcript, silence or denial. It tests the app's handling of each state, not real recognition. **Headless Chromium** with its real recognizer and no microphone stays in "asking for permission" with Cancel available, so a missing microphone cannot leave the user stuck.
 
-**Not yet tested:** a real microphone on a phone or in a desktop browser, the AI model itself (no key in the test environment), a real feed (no agreement yet), and real listing photos and original links. The Maestro flows `.maestro/06-assistant-search.yaml` and `.maestro/07-discovery-journey.yaml` run the typed conversation and the discovery journey on a development build; they have not been run on a device yet.
+**Not yet tested:** a real microphone on a phone or in a desktop browser, the AI model itself (no key in the test environment), a real feed (no agreement yet), and real listing photos and original links. The Maestro flows `.maestro/06-assistant-search.yaml` and `.maestro/07-discovery-journey.yaml` run the typed conversation and the discovery journey (search, chip edit, similar homes, shortlist, comparison report) on a development build; they have not been run on a device yet, so the native share sheet for the report is untested.
 
-**The discovery journey** was run in a browser against the web preview, at 390 × 844 (iPhone-size, touch) and at 1280 × 800 (desktop), from a fresh device: the app opens on Discover with no questionnaire; the Turkish example sentence becomes chips and runs at once; every result is at or under €150,000; the first listing's photo, price and neighbourhood are above the tab bar at 390 × 844; a listing shows its source, says the sample has no original listing, and has the yield (asking price filled in) and mortgage tools under Yatırım analizi; Benzerlerini bul lists homes within the search, not the home itself, first "Aynı mahallede, 8.000 € daha uygun."; Başka evler göster lists exactly the homes not shown before (none from Discover's list or the similar homes); going back from each screen returns to the same place; "Sadece otoparklıları göster" and "Bütçeyi 140 bine indir." change one criterion each and the €140,000 ceiling holds; reopening shows the last search; a search with no city asks only for the city; a search with no match offers one widening and applies it only when tapped. No console errors.
+**The discovery journey** (5 December 2026) was run in a browser against the web preview at 390 × 844 and 375 × 667 (phone-size, touch) and 1280 × 800 (desktop), from a fresh device: open → the brief's sentence → edit the budget chip → open a source listing (the exact listing address, in a new tab) → Benzerlerini bul (reference pinned while scrolling, the listing itself left out, same-building and compound differences) → back to the same results, chips and scroll → save two → Kısa listem → Karşılaştırma raporu (aligned rows, summary, sources) → print (the report's own page, rendered to a PDF) → a comparison with a fact one source leaves out ("Belirtilmemiş", not compared) → reload (search and shortlist kept) → zero results (the limit named, one widening applied only on tap) → keyboard on desktop (search field and İlanı aç reached with Tab, visible focus ring) → microphone denied (message; typing works). No console errors. The first photo and price are above the tab bar at 390 × 844; at 375 × 667, after a search, the photo is visible and the price needs a short scroll. The provider-unavailable state was checked with a build whose live source cannot be reached: an error with Tekrar dene, no listings in place of live ones, and the example selection only when tapped, labelled.
 
 The Discover layout was checked in the web preview at 390 × 844 (iPhone-size, light and dark, Turkish and English): the opening screen, the parking change, the chip editor, the live-feed-unavailable state (a local build whose feed address cannot answer), and the investment tools on a listing.
 
 ### Try it yourself
 
-1. Open the web preview on your phone, or run the app. It opens on Discover.
-2. Tap **Örneği dene**, or type or say: *Sofya’da 150 bin avroya kadar, kiraya verebileceğim 1+1 veya 2+1 bir daire bul. Otopark olursa iyi olur.* → chips "Daire · 150 bin €'ya kadar · 1+1 / 2+1 · Kiralık yatırım · Otopark tercihi", 14 demo results, confirmed parking first.
-3. On the Mladost 1 flat at 129.000 €, tap **Benzerlerini bul** → first, another Mladost 1 flat, from the second demo agency: "Aynı mahallede, 8.000 € daha uygun."
-4. Go back, scroll to the end, tap **Başka evler göster** → only homes you have not been shown yet.
-5. *Sadece otoparklıları göster* → only listings with confirmed parking; the other chips stay.
-6. *Bütçeyi 140 bine indir.* → the ceiling chip reads "140 bin €'ya kadar"; every result is at or under 140.000 €.
-7. *Metroya yakın olanları öne al* → ranked by distance to the nearest metro station, with the basis shown.
-8. *İkinciyi kaydet ve birinciyle karşılaştır* → #2 is saved (see Saved) and compared with #1.
-9. *Bunun kira tahmini neye dayanıyor?* → the rent estimate and its demo comparables, labelled as asking rents.
-10. Open a listing → **Yatırım analizi** → **Kira getirisini hesapla** starts from its asking price.
-11. In a fresh browser, type *150 bin avroya kadar 1+1 daire bul* → the app asks only for the city.
-12. Deny the microphone when asked → a message, and typing still works.
+1. Open the web preview on your phone, or run the app. It opens on Keşfet, on the example selection (four Sofia listings copied once; not a live search, and it says so).
+2. Type or say: *Sofya’da 150 bin euroya kadar, tercihen otoparklı, kiraya vermek için 1+1 veya 2+1 daire bul.* → chips "150 bin €’ya kadar · 1+1 / 2+1 · Kiraya vermek için · Tercihen otoparklı" (the preference has a dashed edge), two results: the two Lux Building 9 flats, each saying "Otopark bilgisi belirtilmemiş".
+3. Tap the budget chip and set 180.000 → the chip is marked as changed and a third flat appears.
+4. **İlanı aç** opens the listing at Bulgarian Properties (a new tab on the web).
+5. On the 2nd-floor flat, **Benzerlerini bul** → the flat stays pinned at the top; first "Aynı bina · bir kat yukarıda · alıcı komisyonu yok", then "Aynı mahalle · 9 m² daha geniş · 35.416 € daha pahalı". Go back: the list, chips and scroll are as they were.
+6. Save two homes with the bookmark on their photo ("Kısa listende"), open **Kısa listem**, tap **Karşılaştırma raporu** → the key difference first ("Fiyatları ve alanları aynı. Farklar: kat … ve alıcı komisyonu …"), then the rows, with "Belirtilmemiş" where a source says nothing.
+7. **Yazdır veya PDF kaydet** (web) prints the report or saves it as a PDF; on a phone **PDF olarak paylaş** opens the share sheet.
+8. Reload: the search and the shortlist are still there.
+9. Open **Filtreler**, choose *Otopark şart* → no match; the screen names the parking limit and offers "Otoparksızları da göster", applied only when tapped.
+10. In a fresh browser, type *150 bin avroya kadar 1+1 daire bul* → the app asks only for the city.
+11. Deny the microphone when asked → a message, and typing still works.

@@ -4,7 +4,7 @@ name: New analysis, preview and save
 ---
 - clearState
 - launchApp
-- tapOn: "Analyze"
+- tapOn: "Tools"
 - tapOn:
     id: "new-analysis"
 - tapOn:

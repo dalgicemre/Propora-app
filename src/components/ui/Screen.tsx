@@ -82,7 +82,7 @@ export function Screen({ title, subtitle, headerRight, scroll = true, footer, un
             backgroundColor: colors.background,
           }}
         >
-          {footer}
+          <View style={{ width: '100%', maxWidth: 760, alignSelf: 'center' }}>{footer}</View>
         </View>
       ) : null}
     </KeyboardAvoidingView>

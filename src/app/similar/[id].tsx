@@ -20,6 +20,7 @@ import { ExpansionOfferButton } from '@/components/discover/ExpansionOfferButton
 import { ListingFeedCard } from '@/components/discover/ListingFeedCard';
 import { ListingGrid } from '@/components/discover/ListingGrid';
 import { EmptyState, Icon, Skeleton, Text } from '@/components/ui';
+import { areaDigits } from '@/features/listings/area';
 import { suggestExpansion } from '@/features/discover/expansion';
 import { preferenceChips, roomLayout, type Lang } from '@/features/discover/presentation';
 import { seenIdsOf, useSeenListings } from '@/features/discover/seen';
@@ -73,7 +74,7 @@ function SimilarHomes({ reference, search }: { readonly reference: Listing; read
       : reference.totalFloors
         ? t('discover.card.floorOf', { floor: reference.floor, total: reference.totalFloors })
         : t('discover.card.floor', { floor: reference.floor });
-  const facts = [roomLayout(reference, lang), reference.areaSqm ? t('listings.area', { value: fmt.number(reference.areaSqm) }) : undefined, floor, reference.building].filter(Boolean);
+  const facts = [roomLayout(reference, lang), reference.areaSqm ? t('listings.area', { value: fmt.number(reference.areaSqm, areaDigits(reference.areaSqm)) }) : undefined, floor, reference.building].filter(Boolean);
   const kept = preferenceChips(criteria, lang).filter((c) => c.strength !== 'context');
   const photo = reference.photos[0];
   const column = { width: '100%' as const, maxWidth: 760, alignSelf: 'center' as const, paddingHorizontal: spacing.xl - 4 };

@@ -83,11 +83,12 @@ export function useAssistant(): AssistantView {
     listingsNow: readonly Listing[],
   ): ExecutionResult => {
     const store = useAssistantStore.getState();
+    const hadSearch = searchInEffect();
     const visibleIds = shown.map((l) => l.id);
     const result = executePlan({
       plan,
       criteria,
-      hasSearch: searchInEffect(),
+      hasSearch: hadSearch,
       visibleIds,
       selectedId: store.selectedId,
       listings: listingsNow,
@@ -95,7 +96,8 @@ export function useAssistant(): AssistantView {
     });
 
     if (result.criteriaChanged) useListingSearchStore.getState().replaceFilters(result.criteria);
-    store.setChanged(result.criteriaChanged ? changedPreferences(criteria, result.criteria) : []);
+    // Only a change to an earlier search is marked: on a first search every chip is new, and marking them all says nothing.
+    store.setChanged(result.criteriaChanged && hadSearch ? changedPreferences(criteria, result.criteria) : []);
     if (result.searched) store.setSearched();
     store.select(result.selectedId);
 

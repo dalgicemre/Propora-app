@@ -2,6 +2,7 @@ import { Image } from 'expo-image';
 import { View } from 'react-native';
 
 import { Badge, Card, Icon, Text, type IconName } from '@/components/ui';
+import { areaDigits } from '@/features/listings/area';
 import { pricePerSqm } from '@/features/listings/filter';
 import { photoFit, photoSource } from '@/features/listings/photo';
 import { useMetroLabel } from '@/features/listings/metro/useMetroLabel';
@@ -16,7 +17,7 @@ export function useListingFacts(listing: Listing): { icon: IconName; label: stri
   const fmt = useFormat();
   const metro = useMetroLabel(listing);
   const facts: { icon: IconName; label: string }[] = [];
-  if (listing.areaSqm) facts.push({ icon: 'area', label: t('listings.area', { value: fmt.number(listing.areaSqm) }) });
+  if (listing.areaSqm) facts.push({ icon: 'area', label: t('listings.area', { value: fmt.number(listing.areaSqm, areaDigits(listing.areaSqm)) }) });
   if (listing.bedrooms !== undefined) {
     facts.push({
       icon: 'bed',

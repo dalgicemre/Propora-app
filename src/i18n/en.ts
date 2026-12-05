@@ -530,7 +530,7 @@ export const en = {
     changed: 'Changed',
     data: {
       sampleTitle: 'Example selection · not a live search',
-      sampleBody: '{{count}} fixed listings from {{source}}, copied on {{date}}. Open a listing at its source for the current price and status.',
+      sampleBody: '{{count}} fixed listings from {{source}}, copied on {{date}}.',
       madeUpTitle: 'Sample listings · not real',
       madeUpBody: 'No live listing source is connected yet.',
       liveTitle: 'Live listings',
@@ -777,6 +777,7 @@ export const en = {
       searchSame_one: 'Your preferences already say this. {{count}} listing matches.',
       searchSame_other: 'Your preferences already say this. {{count}} listings match.',
       parkingPreferred: 'First the {{confirmed}} that state parking, then {{unknown}} that do not say, then {{none}} without.',
+      parkingAllUnknown: 'None of them states parking, so your parking preference did not change the order.',
       parkingRequired: 'Only listings that state a garage or parking space are shown.',
       noResults: 'Nothing matches. Try a wider price range or fewer conditions.',
       sortedMetro:
@@ -784,7 +785,7 @@ export const en = {
       sortedMetroParking: 'Within each band, confirmed parking comes first.',
       sorted: 'Sorted by {{order}}.',
       selected: 'Selected {{item}}.',
-      saved: 'Saved {{item}}. You will find it under Saved.',
+      saved: 'Added {{item}} to your shortlist.',
       alreadySaved: '{{item}} was already saved.',
       compared: 'Comparing {{items}} below.',
       analyze: 'Opening the investment analysis for {{item}}.',

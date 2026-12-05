@@ -60,7 +60,12 @@ export function composeReply(outcomes: readonly Outcome[], c: ReplyContext): str
         }
         if (c.criteria.parking === 'preferred' && count) {
           const n = (s: string) => c.results.filter((l) => parkingStatus(l) === s).length;
-          parts.push(t('assistant.reply.parkingPreferred', { confirmed: n('confirmed'), unknown: n('unknown'), none: n('none') }));
+          const confirmed = n('confirmed');
+          const unknown = n('unknown');
+          const none = n('none');
+          // Only the groups that hold listings are named: "Hiçbirinde otopark bilgisi yok", not three counts with zeros.
+          if (unknown === count) parts.push(t('assistant.reply.parkingAllUnknown'));
+          else parts.push(t('assistant.reply.parkingPreferred', { confirmed, unknown, none }));
         }
         if (c.criteria.parking === 'required') parts.push(t('assistant.reply.parkingRequired'));
         if (!count) parts.push(t('assistant.reply.noResults'));

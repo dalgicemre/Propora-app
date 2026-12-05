@@ -33,7 +33,7 @@ function HomeHeading({ home }: { readonly home: ReportHome }) {
   const { colors, radii, spacing } = useTheme();
   return (
     <View style={{ flex: 1, gap: spacing.xs }} testID={`report-home-${home.letter}`}>
-      <Text variant="caption" weight="semibold" style={{ color: colors.accentText, letterSpacing: 1, textTransform: 'uppercase' }}>
+      <Text variant="footnote" weight="semibold" style={{ color: colors.accentText }}>
         {t('report.pick', { letter: home.letter })}
       </Text>
       <View style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: radii.sm, overflow: 'hidden', backgroundColor: colors.surfaceMuted, alignItems: 'center', justifyContent: 'center' }}>
@@ -206,18 +206,20 @@ export default function ComparisonReportScreen() {
         ))}
       </View>
 
+      {/* The key difference first, then the facts it comes from. */}
+      <View style={{ marginTop: spacing.lg, marginBottom: spacing.sm, gap: spacing.xs, paddingLeft: spacing.md, borderLeftWidth: 3, borderLeftColor: colors.accentText }} testID="report-summary">
+        <Text variant="footnote" weight="semibold" color="textSecondary" accessibilityRole="header">
+          {t('report.summaryTitle')}
+        </Text>
+        <Text variant="body">{text.summary}</Text>
+      </View>
+
       <View testID="report-table">
         {text.rows.map((row) => (
           <Row key={row.key} row={row} homes={homes} />
         ))}
       </View>
 
-      <View style={{ marginTop: spacing.xl, gap: spacing.sm, paddingLeft: spacing.md, borderLeftWidth: 3, borderLeftColor: colors.accentText }} testID="report-summary">
-        <Text variant="footnote" weight="semibold" color="textSecondary" accessibilityRole="header">
-          {t('report.summaryTitle')}
-        </Text>
-        <Text variant="body">{text.summary}</Text>
-      </View>
 
       <View style={{ marginTop: spacing.xl, gap: spacing.xs }} testID="report-notes">
         {[...text.notes, text.disclaimer].map((note) => (

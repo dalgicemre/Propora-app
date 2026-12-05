@@ -2,14 +2,14 @@
 
 PROPORA shows outside data in two places: properties for sale (Discover → market search) and, later, exchange rates. This document records which sources were checked, which may be used, and what is needed before a real source is connected.
 
-**Today no live data source is connected.** Property search runs on clearly labelled demo listings for Sofia. The server side for a real source is built and tested (the `listings-feed` Edge Function, section 1), but it is not connected to a real feed: that needs a signed agreement with an agency. Exchange rates are entered by the user.
+**Today no live data source is connected.** Property search runs on the *example selection*: four real Sofia listings copied once from Bulgarian Properties on 5 December 2026, labelled on every screen as a fixed copy that is not a live search ("Örnek seçki · canlı arama değil"). Each links to its original listing. The server side for a real source is built and tested (the `listings-feed` Edge Function, section 1), but it is not connected to a real feed: that needs a signed agreement with an agency. Exchange rates are entered by the user.
 
 Rules that apply to every source (from §32 of the brief):
 
 - Only sources that allow their data to be shown inside an app, in writing. No scraping, and no scraping service bought from someone else.
 - No paid API or production service is connected without the founder's approval.
 - API keys stay on the server, in a Supabase Edge Function secret. The app never contains them.
-- Demo data is never shown as real. Demo and live results are separate modes, and a demo listing has a "Demo listing" label on every screen it appears on.
+- Demo data is never shown as real. Demo and live results are separate modes. The example selection says on Keşfet, on every card, on the listing, on the shortlist and in the comparison report that it is a fixed copy with its date; made-up listings say they are not real.
 
 ## 1. Property listings
 
@@ -82,7 +82,7 @@ Whichever route is chosen, the written agreement (or the licence terms) must say
 | **Provider** | BULGARIAN PROPERTIES (bulgarianproperties.com), or another Sofia agency with its own stock |
 | **What is needed** | A written agreement that lets PROPORA show their listings in the app (the points under "What to ask for" above), and access to their property feed in **Kyero XML v3** format, the format many agencies already send to international portals. If they use another format, a developer adds a reader for it next to the Kyero one. |
 | **Configuration** | Supabase secrets `LISTINGS_FEED_URL` and `LISTINGS_FEED_SOURCE_NAME` (required), `LISTINGS_FEED_USERNAME` / `LISTINGS_FEED_PASSWORD` (if the feed is protected), `LISTINGS_FEED_SOURCE_WEBSITE`, `LISTINGS_FEED_PHOTOS=allowed` (only if the agreement allows photos), `LISTINGS_FEED_REFRESH_SECONDS` (default 900). In the app: `EXPO_PUBLIC_LIVE_LISTINGS=on`. |
-| **Verified with real listings?** | **No.** No feed is connected, so no real listing has been loaded, and no original listing link or real photo has been opened. The reader is tested with a made-up sample feed in the same format. In the discovery journey test of 5 December 2026, no live source returned listings: every result came from the labelled demo listings. |
+| **Verified with real listings?** | **No.** No feed is connected, so no real listing has been loaded, and no original listing link or real photo has been opened. The reader is tested with a made-up sample feed in the same format. In the discovery journey test of 5 December 2026, no live source returned listings: every result came from the labelled example selection. |
 
 ### The live source as built (for developers)
 
@@ -107,7 +107,17 @@ Then set `EXPO_PUBLIC_LIVE_LISTINGS=on`, sign in, choose **Live listings** in th
 
 Analyses started from a listing store a `listing_origin` (source, demo or live, listing id, link). See [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md).
 
-### Demo listings
+### Example selection (four real listings, a fixed copy)
+
+`src/features/listings/demo/sofiaReference.ts` holds four Sofia apartments in Malinova Dolina as Bulgarian Properties listed them on 5 December 2026 (AD91534BG and AD91533BG, two flats of Lux Building 9 on floors 3 and 2; AD89431BG, a top-floor flat with a roof terrace in Lux Building 6; AD89424BG, a two-bedroom flat). Price, area, floor, building, who pays the buyer's commission, facing and terrace are as the agency stated them; parking is "not stated" because the listings do not say. It is the search's data when no live source is connected, and it is never presented as a live search.
+
+- **Links.** Each listing keeps the address of its original page. The addresses follow the agency's URL pattern and could not be opened from the build environment (its network does not reach the site): check each one opens the right listing before showing the selection to anyone.
+- **Photos.** One photo per listing (`assets/listings/bulgarian-properties/`), labelled as a floor plan, exterior or interior. They are the agency's photos, with its watermark, bundled for the private preview only. Showing them, or the listings, in a public release needs the agency's written permission; until then use the made-up listings or a licensed feed.
+- **Why not more.** Copying more listings by hand would be the scraping this document rules out. Real coverage comes from a licensed feed (section 1).
+
+### Made-up demo listings
+
+The made-up listings below are no longer listed by the search; they stay readable by id for listings saved or analysed before, and as test data.
 
 `src/features/listings/demo/sofia.ts` holds 24 made-up Sofia listings (source "PROPORA demo listings"). They have no photos and no link to an original listing, because no original exists. Their prices, sizes and neighbourhoods are realistic, but they do not describe real properties for sale. They are designed to test the filters: 7 match the pilot search (apartment, €100,000–€150,000, 1 or 2 bedrooms, parking), and the rest are close misses (no parking stated, over budget, three bedrooms, and so on).
 

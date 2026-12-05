@@ -4,7 +4,9 @@ name: Explore sample data
 ---
 - clearState
 - launchApp
-- tapOn: "Overview"
+- tapOn: "Tools"
+- tapOn:
+    id: "tool-overview"
 - scrollUntilVisible:
     element:
       id: "explore-sample-data"
@@ -15,6 +17,8 @@ name: Explore sample data
       text: ".*[Ss]ample.*"
     direction: UP
 - assertVisible: ".*[Ss]ample.*"
-- tapOn: "Portfolio"
+- back
+- tapOn:
+    id: "tool-portfolio"
 - assertVisible:
     id: "portfolio-screen"

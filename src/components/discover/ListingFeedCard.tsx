@@ -14,6 +14,7 @@ import { memo } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Icon, Text } from '@/components/ui';
+import { areaDigits } from '@/features/listings/area';
 import { caveat, cardDetail, roomLayout, type Lang } from '@/features/discover/presentation';
 import { cardDetailText } from '@/features/discover/wording';
 import { sourceName } from '@/features/listings/sourceName';
@@ -84,7 +85,7 @@ export const ListingFeedCard = memo(function ListingFeedCard({
       : listing.totalFloors
         ? t('discover.card.floorOf', { floor: listing.floor, total: listing.totalFloors })
         : t('discover.card.floor', { floor: listing.floor });
-  const facts = [roomLayout(listing, lang), listing.areaSqm ? t('listings.area', { value: fmt.number(listing.areaSqm) }) : undefined, floor, listing.building].filter(Boolean);
+  const facts = [roomLayout(listing, lang), listing.areaSqm ? t('listings.area', { value: fmt.number(listing.areaSqm, areaDigits(listing.areaSqm)) }) : undefined, floor, listing.building].filter(Boolean);
   const detail = cardDetail(listing);
   const detailLine = detail ? cardDetailText(detail, t) : undefined;
   // What the source says about parking, whenever the search asks about it: never left out, so "not stated" is not read as yes.

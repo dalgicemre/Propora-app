@@ -176,7 +176,7 @@ function AppStack() {
       <Stack.Screen name="calculator" options={{ title: t('calculator.title') }} />
       <Stack.Screen name="compare" options={{ title: t('compare.title') }} />
       <Stack.Screen name="saved" options={{ title: t('saved.title') }} />
-      <Stack.Screen name="report" options={{ title: t('report.title') }} />
+      <Stack.Screen name="report" options={{ title: t('report.title'), headerTitle: '' }} />
       <Stack.Screen name="overview" options={{ title: '' }} />
       <Stack.Screen name="portfolio" options={{ title: '' }} />
       <Stack.Screen name="property/edit" options={{ title: t('property.newTitle') }} />

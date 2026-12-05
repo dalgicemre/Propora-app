@@ -1,25 +1,25 @@
-# Acceptance flow: the discovery journey. One Turkish sentence becomes a
-# search shown as chips; €150,000 is a ceiling and parking a preference.
-# "Benzerlerini bul" lists homes like one listing, within the same search;
-# "Show other homes" lists homes of the search not seen yet; going back keeps
-# the list. Follow-ups change one criterion and keep the rest. Mortgage and
-# yield tools are on the listing, under the investment analysis.
+# Acceptance flow: the discovery journey. The brief's sentence becomes a
+# search shown as chips (€150,000 a limit, parking a preference); a chip is
+# edited; "Benzerlerini bul" lists homes like one listing within the same
+# search and going back keeps the list; two homes are saved to the shortlist
+# and compared in the comparison report, which is shared as a PDF on a phone.
 # Typed here; speech needs a real microphone (see docs/ASSISTANT.md).
-# Uses the labelled demo listings for Sofia.
+# Uses the example selection (four Sofia listings copied once, not live).
+# Opening the source listing leaves the app, so it is checked by id only.
 appId: ${APP_ID || "com.propora.app.development"}
-name: Search in one sentence, find similar and other homes, refine
+name: Search, edit a criterion, similar homes, shortlist, comparison report
 ---
 - clearState
 - launchApp
 - assertVisible:
-    id: "discover-first"
+    id: "assistant-demo-notice"
 - tapOn:
     id: "assistant-text"
-- inputText: "Sofya’da 150 bin avroya kadar, kiraya verebileceğim 1+1 veya 2+1 bir daire bul. Otopark olursa iyi olur."
+- inputText: "Sofya’da 150 bin euroya kadar, tercihen otoparklı, kiraya vermek için 1+1 veya 2+1 daire bul."
 - hideKeyboard
 - tapOn:
     id: "assistant-send"
-# The criteria as chips, and the first listing's photo, price and neighbourhood.
+# The criteria as chips, and the first listing's photo, price and place.
 - assertVisible:
     id: "criterion-price"
 - assertVisible:
@@ -27,72 +27,55 @@ name: Search in one sentence, find similar and other homes, refine
 - assertVisible:
     id: "criterion-parking"
 - assertVisible:
-    id: "assistant-demo-notice"
-- assertVisible:
     id: "assistant-result-1-price"
 - assertVisible:
     id: "assistant-result-1-place"
 - assertVisible:
-    id: "assistant-result-1-source"
-# Similar homes, each with one line on how it differs; back returns to the list.
+    id: "assistant-result-1-parking"
+# Edit a criterion from its chip: raise the ceiling to €180,000.
 - tapOn:
-    id: "assistant-result-1-similar"
+    id: "criterion-price"
+- tapOn:
+    id: "preference-max"
+- eraseText
+- inputText: "180000"
+- hideKeyboard
+- tapOn:
+    id: "preference-apply"
+- assertVisible:
+    id: "criterion-price-changed"
+- assertVisible:
+    id: "assistant-result-1-source-link"
+# Similar homes keep the search; the reference stays in view; back returns to the list.
+- tapOn:
+    id: "assistant-result-2-similar"
 - assertVisible:
     id: "similar-reference"
+- assertVisible:
+    id: "similar-kept"
 - assertVisible:
     id: "similar-result-1-difference"
 - back
 - assertVisible:
-    id: "assistant-result-1-similar"
-# Other homes of the same search, none of them shown before.
+    id: "assistant-result-2-similar"
+# Save two homes; the shortlist compares them.
+- tapOn:
+    id: "assistant-result-1-save"
 - scrollUntilVisible:
     element:
-      id: "discover-more-homes"
+      id: "assistant-result-2-save"
 - tapOn:
-    id: "discover-more-homes"
+    id: "assistant-result-2-save"
+- tapOn: "Shortlist"
 - assertVisible:
-    id: "more-homes-batch-1"
-- assertVisible:
-    id: "more-result-1-price"
-- back
-- assertVisible:
-    id: "discover-more-homes-left"
-# Follow-ups: parking becomes a requirement, then the ceiling drops; the rest stays.
-- scrollUntilVisible:
-    element:
-      id: "assistant-text"
-    direction: UP
+    id: "shortlist-items"
 - tapOn:
-    id: "assistant-text"
-- inputText: "Sadece otoparklıları göster"
-- hideKeyboard
-- tapOn:
-    id: "assistant-send"
+    id: "shortlist-compare"
 - assertVisible:
-    id: "criterion-parking-changed"
+    id: "report-summary"
 - assertVisible:
-    id: "criterion-bedrooms"
-- tapOn:
-    id: "assistant-text"
-- inputText: "Bütçeyi 140 bine indir."
-- hideKeyboard
-- tapOn:
-    id: "assistant-send"
+    id: "report-row-price-A"
 - assertVisible:
-    id: "criterion-price-changed"
+    id: "report-row-price-B"
 - assertVisible:
-    id: "criterion-parking"
-# Mortgage tools are on the listing, not on Discover.
-- assertNotVisible:
-    id: "mortgage-amount"
-- tapOn:
-    id: "assistant-result-1-price"
-- scrollUntilVisible:
-    element:
-      id: "listing-investment"
-- assertVisible:
-    id: "listing-yield"
-- tapOn:
-    id: "listing-mortgage"
-- assertVisible:
-    id: "mortgage-amount"
+    id: "report-export"

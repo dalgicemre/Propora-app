@@ -18,6 +18,7 @@ import { KeyValue } from '@/components/common/KeyValue';
 import { NotFoundView } from '@/components/common/StateViews';
 import { Badge, Button, Card, Icon, NumberField, ProvenanceBadge, Screen, Section, Skeleton, Text } from '@/components/ui';
 import { countryName } from '@/domain/reference';
+import { areaDigits } from '@/features/listings/area';
 import { useAnalysisDraft, validateDraft, withUserFxRate } from '@/features/analysis/draft';
 import { useListing } from '@/features/listings/providers';
 import { draftFromListing, withEstimates } from '@/features/listings/toDraft';
@@ -141,7 +142,7 @@ function FromListingForm({ listing, prefill }: { readonly listing: Listing; read
           <KeyValue label={t('listings.askingPrice')} value={fmt.money(listing.price, currency, { wholeUnits: true })} />
           <KeyValue label={t('listings.location')} value={location} />
           {listing.areaSqm ? (
-            <KeyValue label={t('analyzer.area')} value={t('listings.area', { value: fmt.number(listing.areaSqm) })} />
+            <KeyValue label={t('analyzer.area')} value={t('listings.area', { value: fmt.number(listing.areaSqm, areaDigits(listing.areaSqm)) })} />
           ) : null}
           {listing.rooms !== undefined ? (
             <KeyValue

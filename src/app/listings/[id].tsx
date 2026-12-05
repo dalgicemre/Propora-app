@@ -20,6 +20,7 @@ import { useSourceLine } from '@/components/discover/ListingFeedCard';
 import { Badge, Button, Card, Icon, ListRow, Screen, Section, Skeleton, Text } from '@/components/ui';
 import { useAnalyses } from '@/data/hooks';
 import { countryName } from '@/domain/reference';
+import { areaDigits } from '@/features/listings/area';
 import { seenIdsOf, useSeenListings } from '@/features/discover/seen';
 import { openListingSource } from '@/features/discover/useCurrentSearch';
 import { pricePerSqm } from '@/features/listings/filter';
@@ -95,7 +96,7 @@ function ListingDetail({ listing }: { readonly listing: Listing }) {
       ? [
           {
             label: t('analyzer.area'),
-            value: t('listings.area', { value: fmt.number(listing.areaSqm) }),
+            value: t('listings.area', { value: fmt.number(listing.areaSqm, areaDigits(listing.areaSqm)) }),
           },
         ]
       : []),

@@ -11,7 +11,7 @@ name: Opens on Discover, no questionnaire
 - assertNotVisible:
     id: "onboarding-welcome"
 - assertVisible:
-    id: "discover-first"
+    id: "discover-try-example"
 - assertVisible:
     id: "assistant-mic"
 - assertVisible:

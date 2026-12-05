@@ -4,9 +4,9 @@ name: Quick calculator before sign-up
 ---
 - clearState
 - launchApp
-- tapOn: "Overview"
+- tapOn: "Tools"
 - tapOn:
-    id: "home-quick-calculator"
+    id: "tool-quick"
 - assertVisible:
     id: "calculator-screen"
 - tapOn:

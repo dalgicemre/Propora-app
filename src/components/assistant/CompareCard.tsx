@@ -7,6 +7,7 @@ import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
 import { Badge, Card, Text, type BadgeTone } from '@/components/ui';
+import { areaDigits } from '@/features/listings/area';
 import { useAssistantStore } from '@/features/assistant/store';
 import { parkingStatus, pricePerSqm, type ParkingStatus } from '@/features/listings/filter';
 import { useMetroLabel } from '@/features/listings/metro/useMetroLabel';
@@ -42,7 +43,7 @@ export function CompareCard({ items, rentals }: { readonly items: readonly Item[
       listing,
       position,
       price: fmt.money(listing.price, listing.currency, { wholeUnits: true }),
-      area: listing.areaSqm ? t('listings.area', { value: fmt.number(listing.areaSqm) }) : unknown,
+      area: listing.areaSqm ? t('listings.area', { value: fmt.number(listing.areaSqm, areaDigits(listing.areaSqm)) }) : unknown,
       perSqm: perSqm ? fmt.money(perSqm.toFixed(0), listing.currency, { wholeUnits: true }) : unknown,
       size: [
         listing.bedrooms === undefined
