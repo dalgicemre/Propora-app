@@ -77,7 +77,8 @@ function TurnView({ turn, view, busy }: { readonly turn: Turn; readonly view: As
     return (
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xs }} testID="assistant-turn-user">
         <Icon name={turn.input === 'voice' ? 'mic' : 'search'} size={14} color={colors.textTertiary} style={{ marginTop: 2 }} />
-        <Text variant="footnote" color="textSecondary" style={{ flexShrink: 1 }}>
+        {/* One line: the chips above already show how it was read. */}
+        <Text variant="footnote" color="textSecondary" numberOfLines={1} accessibilityLabel={turn.text} style={{ flexShrink: 1 }}>
           {`“${turn.text}”`}
         </Text>
       </View>
@@ -109,7 +110,7 @@ function TurnView({ turn, view, busy }: { readonly turn: Turn; readonly view: As
         {turn.choices?.length ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.xs }}>
             {turn.choices.map((c, i) => {
-              const label = choiceLabel(c.patch, view.criteria, t, fmt);
+              const label = choiceLabel(c.patch, view.criteria, t, fmt, c.topic);
               return (
                 <Button
                   key={label}

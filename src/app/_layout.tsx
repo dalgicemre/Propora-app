@@ -153,6 +153,8 @@ function AppStack() {
       <Stack.Screen name="analysis/preview" options={{ title: t('results.title') }} />
       <Stack.Screen name="listings/index" options={{ title: t('listings.title') }} />
       <Stack.Screen name="listings/[id]" options={{ title: '' }} />
+      <Stack.Screen name="similar/[id]" options={{ title: t('discover.similar.title') }} />
+      <Stack.Screen name="more-homes" options={{ title: t('discover.more.title') }} />
       <Stack.Screen name="analysis/[id]" options={{ title: t('results.title') }} />
       <Stack.Screen name="calculator" options={{ title: t('calculator.title') }} />
       <Stack.Screen name="compare" options={{ title: t('compare.title') }} />

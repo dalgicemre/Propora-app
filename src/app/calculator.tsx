@@ -31,13 +31,15 @@ import { useTheme } from '@/theme/ThemeProvider';
 type Mode = 'yield' | 'mortgage';
 
 export default function CalculatorScreen() {
-  // From a listing: the mortgage starts at its asking price, in its currency.
-  const params = useLocalSearchParams<{ mode?: Mode; price?: string; currency?: string }>();
+  // From a listing: both tools start at its asking price, in its currency; the yield also at its rent estimate, if it has one.
+  const params = useLocalSearchParams<{ mode?: Mode; price?: string; currency?: string; rent?: string; rentCount?: string }>();
   const [mode, setMode] = useState<Mode>(params.mode === 'mortgage' ? 'mortgage' : 'yield');
   const reportingCurrency = useSettings((s) => s.reportingCurrency);
   const currencyOptions = useCurrencyOptions();
   const listingCurrency = currencyOptions.some((o) => o.value === params.currency) ? params.currency : undefined;
   const listingPrice = listingCurrency && params.price && isPositiveNumber(params.price) ? params.price : undefined;
+  const listingRent = listingPrice && params.rent && isPositiveNumber(params.rent) ? params.rent : undefined;
+  const rentCount = Number(params.rentCount) || 0;
   const [currency, setCurrency] = useState(listingCurrency ?? reportingCurrency);
   const { t } = useTranslation();
 
@@ -55,19 +57,38 @@ export default function CalculatorScreen() {
         />
         <SelectField label={t('analyzer.currency')} value={currency} options={currencyOptions} onChange={setCurrency} />
       </Section>
-      {mode === 'yield' ? <YieldCalculator currency={currency} /> : <MortgageCalculator currency={currency} listingPrice={currency === listingCurrency ? listingPrice : undefined} />}
+      {mode === 'yield' ? (
+        <YieldCalculator
+          currency={currency}
+          listingPrice={currency === listingCurrency ? listingPrice : undefined}
+          listingRent={currency === listingCurrency ? listingRent : undefined}
+          rentCount={rentCount}
+        />
+      ) : (
+        <MortgageCalculator currency={currency} listingPrice={currency === listingCurrency ? listingPrice : undefined} />
+      )}
     </Screen>
   );
 }
 
-function YieldCalculator({ currency }: { readonly currency: string }) {
+function YieldCalculator({
+  currency,
+  listingPrice,
+  listingRent,
+  rentCount,
+}: {
+  readonly currency: string;
+  readonly listingPrice?: string;
+  readonly listingRent?: string;
+  readonly rentCount: number;
+}) {
   const { t } = useTranslation();
   const fmt = useFormat();
   const { spacing } = useTheme();
   const reportingCurrency = useSettings((s) => s.reportingCurrency);
   const setDraft = useAnalysisDraft((s) => s.setDraft);
-  const [price, setPrice] = useState<string>();
-  const [rent, setRent] = useState<string>();
+  const [price, setPrice] = useState<string | undefined>(listingPrice);
+  const [rent, setRent] = useState<string | undefined>(listingRent);
   const [costs, setCosts] = useState<string>();
   const [buying, setBuying] = useState<string | undefined>('0.08');
   const [down, setDown] = useState<string>();
@@ -123,8 +144,22 @@ function YieldCalculator({ currency }: { readonly currency: string }) {
   return (
     <>
       <Section>
-        <NumberField label={t('calculator.price')} value={price} onChange={setPrice} suffix={currency} testID="calc-price" />
-        <NumberField label={t('calculator.rent')} value={rent} onChange={setRent} suffix={currency} testID="calc-rent" />
+        <NumberField
+          label={t('calculator.price')}
+          value={price}
+          onChange={setPrice}
+          suffix={currency}
+          hint={listingPrice ? t('calculator.fromListing', { price: fmt.money(listingPrice, currency, { wholeUnits: true }) }) : undefined}
+          testID="calc-price"
+        />
+        <NumberField
+          label={t('calculator.rent')}
+          value={rent}
+          onChange={setRent}
+          suffix={currency}
+          hint={listingRent ? t('calculator.rentFromEvidence', { count: rentCount, rent: fmt.money(listingRent, currency, { wholeUnits: true }) }) : undefined}
+          testID="calc-rent"
+        />
         <NumberField label={t('calculator.costs')} value={costs} onChange={setCosts} suffix={currency} />
         <NumberField label={t('calculator.buyingCosts')} hint={t('calculator.buyingCostsHint')} mode="percent" value={buying} onChange={setBuying} />
         <NumberField label={t('calculator.downPayment')} hint={t('calculator.downPaymentHint')} mode="percent" value={down} onChange={setDown} />

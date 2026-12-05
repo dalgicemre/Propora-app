@@ -31,7 +31,10 @@ export type AnalyticsEvent =
   | 'assistant_request'
   | 'listing_saved'
   | 'preference_changed'
-  | 'listing_source_changed';
+  | 'listing_source_changed'
+  | 'similar_homes_opened'
+  | 'more_homes_opened'
+  | 'search_expanded';
 
 const useInstallId = create<{ id: string }>()(
   persist(() => ({ id: newId() }), { name: 'propora.install-id', storage: persistStorage }),

@@ -1,8 +1,9 @@
 /**
- * One listing on Discover, built to be scanned: the photo, the asking price,
- * the neighbourhood, the layout and area, and one factual reason it fits the
- * preferences. The result number is the position the user can refer to
- * ("ikinciyi kaydet").
+ * One listing, built to be scanned: the photo, the asking price, the
+ * neighbourhood, the layout and area, one factual reason it fits the search,
+ * where it comes from, and "Benzerlerini bul". On Discover the result number
+ * is the position the user can refer to ("ikinciyi kaydet"); among similar
+ * or other homes there is no number, and `note` says how the home differs.
  */
 import type { TFunction } from 'i18next';
 import { memo } from 'react';
@@ -11,6 +12,7 @@ import { Pressable, View } from 'react-native';
 import { Icon, Text } from '@/components/ui';
 import { caveat, matchReason, roomLayout, type Lang, type MatchReason } from '@/features/discover/presentation';
 import { distanceLabel } from '@/features/listings/metro/useMetroLabel';
+import { sourceName } from '@/features/listings/sourceName';
 import type { Listing, ListingFilters } from '@/features/listings/types';
 import { useFormat, type Formatters } from '@/hooks/useFormat';
 import { useTranslation } from '@/i18n';
@@ -21,12 +23,18 @@ import { ListingPhoto } from './ListingPhoto';
 
 export interface ListingFeedCardProps {
   readonly listing: Listing;
-  readonly position: number;
+  /** The number the assistant knows the result by; shown on the photo. */
+  readonly position?: number;
+  /** Base of the card's test ids, e.g. "assistant-result-2". */
+  readonly testID: string;
   readonly criteria: ListingFilters;
-  readonly selected: boolean;
+  readonly selected?: boolean;
   readonly saved: boolean;
+  /** One line on how this home differs from another (similar homes). */
+  readonly note?: string;
   onOpen(): void;
   onToggleSave(): void;
+  onSimilar?(): void;
 }
 
 function reasonText(r: MatchReason, t: TFunction, fmt: Formatters, lang: Lang): string {
@@ -49,11 +57,14 @@ function reasonText(r: MatchReason, t: TFunction, fmt: Formatters, lang: Lang): 
 export const ListingFeedCard = memo(function ListingFeedCard({
   listing,
   position,
+  testID,
   criteria,
-  selected,
+  selected = false,
   saved,
+  note: difference,
   onOpen,
   onToggleSave,
+  onSimilar,
 }: ListingFeedCardProps) {
   const { t, i18n } = useTranslation();
   const fmt = useFormat();
@@ -76,27 +87,37 @@ export const ListingFeedCard = memo(function ListingFeedCard({
   const reasonLine = reason ? reasonText(reason, t, fmt, lang) : undefined;
   const note = caveat(listing, criteria, reason);
   const place = listing.neighborhood ?? t(`markets.${listing.market as 'sofia'}`);
+  const copies = listing.alsoListedAt?.length ?? 0;
+  const source = [
+    t('discover.card.source', { name: sourceName(listing.source, t) }),
+    copies ? t('discover.card.alsoAt', { count: copies }) : undefined,
+  ]
+    .filter(Boolean)
+    .join(' ');
+  const sourceLine = demo ? source : `${source} · ${t('discover.live.read', { date: fmt.date(listing.retrievedAt) })}`;
 
   return (
     <Pressable
       onPress={onOpen}
       accessibilityRole="button"
       accessibilityLabel={[
-        t('discover.card.position', { position }),
+        position ? t('discover.card.position', { position }) : undefined,
         selected ? t('assistant.results.selected') : undefined,
-        demo ? t('listings.demoBadge') : t('listings.source', { name: listing.source.name }),
+        demo ? t('listings.demoBadge') : undefined,
         price,
         place,
         ...facts,
+        difference,
         listing.roomDescription ? t('discover.card.sourceWords', { text: listing.roomDescription }) : undefined,
         reasonLine,
         note.parking ? t(`assistant.parkingStatus.${note.parking}`) : undefined,
         note.metroUnknown ? t('assistant.metro.unknown') : undefined,
+        sourceLine,
       ]
         .filter(Boolean)
         .join('. ')}
       accessibilityState={{ selected }}
-      testID={`assistant-result-${position}`}
+      testID={testID}
       style={({ pressed }) => ({ gap: spacing.md, opacity: pressed ? 0.9 : 1 })}
     >
       <ListingPhoto
@@ -104,6 +125,7 @@ export const ListingFeedCard = memo(function ListingFeedCard({
         overlay={
           <>
             <View style={{ position: 'absolute', top: spacing.md, left: spacing.md, flexDirection: 'row', gap: spacing.xs }}>
+              {position ? (
               <View
                 style={{
                   minWidth: 28,
@@ -119,10 +141,11 @@ export const ListingFeedCard = memo(function ListingFeedCard({
                   {position}
                 </Text>
               </View>
+              ) : null}
               {demo ? (
                 <View
                   style={{ height: 28, paddingHorizontal: spacing.sm, borderRadius: radii.pill, justifyContent: 'center', backgroundColor: colors.background }}
-                  testID={`assistant-result-${position}-sample`}
+                  testID={`${testID}-sample`}
                 >
                   <Text variant="caption" color="textSecondary">
                     {t('discover.card.sample')}
@@ -136,7 +159,7 @@ export const ListingFeedCard = memo(function ListingFeedCard({
               accessibilityLabel={saved ? t('discover.card.saved') : t('discover.card.save')}
               accessibilityState={{ selected: saved }}
               hitSlop={6}
-              testID={`assistant-result-${position}-save`}
+              testID={`${testID}-save`}
               style={({ pressed }) => ({
                 position: 'absolute',
                 top: spacing.sm,
@@ -158,7 +181,7 @@ export const ListingFeedCard = memo(function ListingFeedCard({
 
       <View style={{ gap: 3 }}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: spacing.sm }}>
-          <Text variant="figureL" style={{ fontSize: 24, lineHeight: 30 }} testID={`assistant-result-${position}-price`}>
+          <Text variant="figureL" style={{ fontSize: 24, lineHeight: 30 }} testID={`${testID}-price`}>
             {price}
           </Text>
           {perSqm ? (
@@ -167,15 +190,23 @@ export const ListingFeedCard = memo(function ListingFeedCard({
             </Text>
           ) : null}
         </View>
-        <Text variant="headline" weight="medium" style={{ fontSize: 17 }} numberOfLines={1}>
+        <Text variant="headline" weight="medium" style={{ fontSize: 17 }} numberOfLines={1} testID={`${testID}-place`}>
           {place}
         </Text>
         <Text variant="footnote" color="textSecondary" numberOfLines={2}>
           {facts.join(' · ')}
           {listing.roomDescription ? <Text variant="footnote" color="textTertiary">{` · ${t('discover.card.sourceWords', { text: listing.roomDescription })}`}</Text> : null}
         </Text>
-        {reasonLine ? (
-          <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xs, marginTop: 3 }} testID={`assistant-result-${position}-reason`}>
+        {difference ? (
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xs, marginTop: 3 }} testID={`${testID}-difference`}>
+            <Icon name="compare" size={15} color={colors.accentText} style={{ marginTop: 1 }} />
+            <Text variant="footnote" weight="semibold" style={{ flex: 1, color: colors.accentText }}>
+              {difference}
+            </Text>
+          </View>
+        ) : null}
+        {reasonLine && !difference ? (
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xs, marginTop: 3 }} testID={`${testID}-reason`}>
             <Icon name="check" size={15} color={colors.accentText} style={{ marginTop: 1 }} />
             <Text variant="footnote" style={{ flex: 1 }}>
               {reasonLine}
@@ -183,7 +214,7 @@ export const ListingFeedCard = memo(function ListingFeedCard({
           </View>
         ) : null}
         {note.parking ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }} testID={`assistant-result-${position}-parking`}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }} testID={`${testID}-parking`}>
             <Icon name="parking" size={14} color={colors.textTertiary} />
             <Text variant="footnote" color="textSecondary">
               {t(`assistant.parkingStatus.${note.parking}`)}
@@ -195,11 +226,37 @@ export const ListingFeedCard = memo(function ListingFeedCard({
             {t('assistant.metro.unknown')}
           </Text>
         ) : null}
-        {demo ? null : (
-          <Text variant="caption" color="textTertiary" testID={`assistant-result-${position}-source`}>
-            {t('discover.live.source', { name: listing.source.name, date: fmt.date(listing.retrievedAt) })}
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, marginTop: spacing.xs }}>
+          <Text variant="caption" color="textTertiary" style={{ flex: 1 }} numberOfLines={2} testID={`${testID}-source`}>
+            {sourceLine}
           </Text>
-        )}
+          {onSimilar ? (
+            <Pressable
+              onPress={onSimilar}
+              accessibilityRole="button"
+              accessibilityLabel={t('discover.card.similar')}
+              accessibilityHint={t('discover.card.similarHint')}
+              hitSlop={4}
+              testID={`${testID}-similar`}
+              style={({ pressed }) => ({
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 6,
+                minHeight: 40,
+                paddingHorizontal: spacing.md,
+                borderRadius: radii.pill,
+                borderWidth: 1,
+                borderColor: colors.accent,
+                backgroundColor: pressed ? colors.surfaceMuted : 'transparent',
+              })}
+            >
+              <Icon name="similar" size={15} color={colors.accentText} />
+              <Text variant="subhead" weight="semibold" style={{ color: colors.accentText }}>
+                {t('discover.card.similar')}
+              </Text>
+            </Pressable>
+          ) : null}
+        </View>
       </View>
     </Pressable>
   );

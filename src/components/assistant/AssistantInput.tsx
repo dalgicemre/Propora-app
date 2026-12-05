@@ -16,12 +16,14 @@ import { fontFamilies } from '@/theme/tokens';
 
 export interface AssistantInputProps {
   readonly busy: boolean;
+  /** Example text in the empty field; defaults to a follow-up example. */
+  readonly placeholder?: string;
   onSubmit(text: string, input: 'voice' | 'text'): void;
 }
 
 const ACTIVE: readonly VoiceStatus[] = ['requesting', 'listening', 'transcribing'];
 
-export function AssistantInput({ busy, onSubmit }: AssistantInputProps) {
+export function AssistantInput({ busy, onSubmit, placeholder }: AssistantInputProps) {
   const { t, i18n } = useTranslation();
   const { colors, spacing, radii } = useTheme();
   const [text, setText] = useState('');
@@ -74,7 +76,7 @@ export function AssistantInput({ busy, onSubmit }: AssistantInputProps) {
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           onSubmitEditing={send}
-          placeholder={t('discover.searchPlaceholder')}
+          placeholder={placeholder ?? t('discover.searchPlaceholder')}
           placeholderTextColor={colors.textTertiary}
           accessibilityLabel={t('discover.searchLabel')}
           returnKeyType="search"

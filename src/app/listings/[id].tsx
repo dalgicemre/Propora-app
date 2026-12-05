@@ -1,13 +1,16 @@
 /**
  * One property for sale. Everything here is source data from the listing,
- * shown as stated and labelled as unchecked. "Analyze investment" carries
- * the price, currency, location and size into the analysis, so nothing has
- * to be copied or typed again.
+ * shown as stated and labelled as unchecked. "Yatırım analizi" holds the
+ * rental yield and mortgage tools, both started from this listing's price
+ * (and its rent estimate, when there is one); "Analyze investment" carries
+ * the price, currency, location and size into the full analysis, so nothing
+ * has to be copied or typed again. The source, any other agency listing the
+ * same home, and the original listing's link are at the end.
  */
 import { Image } from 'expo-image';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { KeyValue } from '@/components/common/KeyValue';
@@ -17,10 +20,13 @@ import { useListingFacts } from '@/components/lists/ListingCard';
 import { Badge, Button, Card, Icon, ListRow, Screen, Section, Skeleton, Text } from '@/components/ui';
 import { useAnalyses } from '@/data/hooks';
 import { countryName } from '@/domain/reference';
+import { seenIdsOf, useSeenListings } from '@/features/discover/seen';
 import { pricePerSqm } from '@/features/listings/filter';
 import { useMetroLabel } from '@/features/listings/metro/useMetroLabel';
-import { useListing } from '@/features/listings/providers';
+import { useListing, useMarketRentals } from '@/features/listings/providers';
+import { estimateRent } from '@/features/listings/rentEvidence';
 import { useSavedListings } from '@/features/listings/saved';
+import { sourceName } from '@/features/listings/sourceName';
 import type { Listing } from '@/features/listings/types';
 import { useFormat } from '@/hooks/useFormat';
 import { useLocale } from '@/hooks/useLocale';
@@ -53,6 +59,14 @@ function ListingDetail({ listing }: { readonly listing: Listing }) {
     () => (analyses.data ?? []).filter((a) => a.listingOrigin?.listingId === listing.id),
     [analyses.data, listing.id],
   );
+  const rentals = useMarketRentals(listing.source.kind, listing.market);
+  const rent = useMemo(() => estimateRent(listing, rentals.data ?? []), [listing, rentals.data]);
+  const rentEstimate = rent.kind === 'estimate' ? rent : undefined;
+
+  // An opened listing counts as seen: "Başka evler göster" will not bring it back.
+  useEffect(() => {
+    useSeenListings.getState().markSeen(seenIdsOf([listing]));
+  }, [listing]);
 
   const rows: { label: string; value: string }[] = [
     {
@@ -205,6 +219,19 @@ function ListingDetail({ listing }: { readonly listing: Listing }) {
             style={{ alignSelf: 'flex-start', marginVertical: spacing.xs }}
             testID="listing-save"
           />
+          <Button
+            label={t('listings.similar')}
+            icon="similar"
+            variant="secondary"
+            size="sm"
+            onPress={() => {
+              track('similar_homes_opened', { mode: listing.source.kind, from: 'detail' });
+              router.push({ pathname: '/similar/[id]', params: { id: listing.id } });
+            }}
+            accessibilityHint={t('discover.card.similarHint')}
+            style={{ alignSelf: 'flex-start' }}
+            testID="listing-similar"
+          />
           <View
             style={{
               flexDirection: 'row',
@@ -267,9 +294,33 @@ function ListingDetail({ listing }: { readonly listing: Listing }) {
         </Card>
       </Section>
 
-      {/* Mortgage tools live here, on the property, not on Discover. */}
-      <Section title={t('listings.financing')}>
-        <Card padded={false} style={{ paddingHorizontal: spacing.lg }}>
+      {/* Yield and mortgage tools live here, on the property, not on Keşfet. */}
+      <Section title={t('listings.investment')} caption={t('listings.investmentBody')}>
+        <Card padded={false} style={{ paddingHorizontal: spacing.lg }} testID="listing-investment">
+          <ListRow
+            icon="trendingUp"
+            title={t('listings.yield')}
+            subtitle={
+              rentEstimate
+                ? t('listings.yieldHint', {
+                    rent: fmt.money(rentEstimate.monthlyRent.toString(), rentEstimate.currency, { wholeUnits: true }),
+                    count: rentEstimate.comparables.length,
+                  })
+                : t('listings.yieldHintNoRent')
+            }
+            onPress={() =>
+              router.push({
+                pathname: '/calculator',
+                params: {
+                  mode: 'yield',
+                  price: listing.price,
+                  currency: listing.currency,
+                  ...(rentEstimate ? { rent: rentEstimate.monthlyRent.toString(), rentCount: String(rentEstimate.comparables.length) } : {}),
+                },
+              })
+            }
+            testID="listing-yield"
+          />
           <ListRow
             icon="calculator"
             title={t('listings.mortgage')}
@@ -291,7 +342,7 @@ function ListingDetail({ listing }: { readonly listing: Listing }) {
 
       <Section title={t('listings.sourceTitle')}>
         <Card testID="listing-source">
-          <Text variant="headline">{listing.source.name}</Text>
+          <Text variant="headline">{sourceName(listing.source, t)}</Text>
           <Text variant="footnote" color="textSecondary" style={{ marginTop: spacing.xs }}>
             {`${t('listings.retrievedAt')}: ${fmt.date(listing.retrievedAt)}`}
           </Text>
@@ -306,10 +357,33 @@ function ListingDetail({ listing }: { readonly listing: Listing }) {
               testID="listing-open-original"
             />
           ) : (
-            <Text variant="footnote" color="textSecondary" style={{ marginTop: spacing.sm }}>
+            <Text variant="footnote" color="textSecondary" style={{ marginTop: spacing.sm }} testID="listing-no-original">
               {t('listings.demoNoOriginal')}
             </Text>
           )}
+          {listing.alsoListedAt?.length ? (
+            <View style={{ marginTop: spacing.lg, gap: spacing.sm }} testID="listing-also-listed">
+              <Text variant="subhead" weight="semibold">
+                {t('listings.alsoListedAt')}
+              </Text>
+              {listing.alsoListedAt.map((c) => {
+                const copyUrl = c.url;
+                return (
+                  <View key={c.id} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
+                    <Text variant="footnote" style={{ flex: 1 }}>
+                      {`${sourceName(c.source, t)} · ${fmt.money(c.price, c.currency, { wholeUnits: true })}`}
+                    </Text>
+                    {copyUrl ? (
+                      <Button label={t('listings.openOriginal')} icon="external" variant="ghost" size="sm" onPress={() => void WebBrowser.openBrowserAsync(copyUrl)} />
+                    ) : null}
+                  </View>
+                );
+              })}
+              <Text variant="caption" color="textTertiary">
+                {t('listings.alsoListedAtBody')}
+              </Text>
+            </View>
+          ) : null}
         </Card>
       </Section>
 

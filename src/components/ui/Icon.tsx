@@ -91,6 +91,7 @@ export const ICONS = {
   stop: { ios: 'stop.fill', android: 'stop', web: 'stop' },
   send: { ios: 'paperplane.fill', android: 'send', web: 'send' },
   metro: { ios: 'tram.fill', android: 'subway', web: 'subway' },
+  similar: { ios: 'square.stack.3d.up', android: 'layers', web: 'layers' },
 } as const satisfies Record<string, SymbolName>;
 
 export type IconName = keyof typeof ICONS;

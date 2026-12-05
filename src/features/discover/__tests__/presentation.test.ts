@@ -1,8 +1,7 @@
 /**
  * Discover's wording of preferences and listings, and the moment from the
- * brief: the app opens on the saved preferences, the user says
- * "otoparklıları öne al", and the same list is re-ranked with the change
- * marked on its chip.
+ * brief: the app opens on the last search, the user says "otoparklıları öne
+ * al", and the same list is re-ranked with the change marked on its chip.
  */
 import { executePlan } from '@/features/assistant/execute';
 import { interpretLocally } from '@/features/assistant/interpret';
@@ -16,8 +15,19 @@ import {
 } from '@/features/discover/presentation';
 import { SOFIA_DEMO_LISTINGS } from '@/features/listings/demo/sofia';
 import { filterListings, parkingStatus } from '@/features/listings/filter';
-import { isSamplePreferences, preferencesFromProfile, SAMPLE_PREFERENCES } from '@/features/listings/store';
-import type { Listing } from '@/features/listings/types';
+import { defaultFilters } from '@/features/listings/store';
+import type { Listing, ListingFilters } from '@/features/listings/types';
+
+/** A saved search: a flat in Sofia for €100,000–€150,000, Turkish 1+1 or 2+1, to rent out. */
+const SAMPLE_PREFERENCES: ListingFilters = {
+  ...defaultFilters('sofia'),
+  propertyType: 'apartment',
+  minPrice: '100000',
+  maxPrice: '150000',
+  bedrooms: ['1', '2'],
+  roomRequest: { text: '1+1 / 2+1', convention: 'tr_plus' },
+  purpose: 'rental',
+};
 
 const listing = (n: string): Listing => {
   const l = SOFIA_DEMO_LISTINGS.find((x) => x.id === `demo:sofia-${n}`);
@@ -26,7 +36,7 @@ const listing = (n: string): Listing => {
 };
 
 describe('preference chips', () => {
-  it('words the sample preferences the way a Turkish investor says them', () => {
+  it('words a saved search the way a Turkish investor says them', () => {
     expect(preferenceChips(SAMPLE_PREFERENCES, 'tr').map((c) => c.label)).toEqual(['Daire', '100–150 bin €', '1+1 / 2+1', 'Kiralık yatırım']);
     expect(preferenceChips({ ...SAMPLE_PREFERENCES, parking: 'preferred' }, 'tr').map((c) => c.label)).toContain('Otopark tercihi');
     expect(preferenceChips({ ...SAMPLE_PREFERENCES, parking: 'required' }, 'tr').map((c) => c.label)).toContain('Otopark şart');
@@ -85,28 +95,6 @@ describe('listing cards', () => {
   it('gives no reason when the preferences say nothing the listing can be checked against', () => {
     const none = { ...SAMPLE_PREFERENCES, propertyType: undefined, minPrice: undefined, maxPrice: undefined, bedrooms: [], roomRequest: undefined };
     expect(matchReason(listing('001'), none)).toBeUndefined();
-  });
-});
-
-describe('saved preferences', () => {
-  it('starts from the profile only with what the profile states', () => {
-    const profile = { objectives: ['rental_income'] as const, targetCountries: ['BG'], propertyTypes: ['apartment'] as const, budget: '100k_250k' as const };
-    expect(preferencesFromProfile({ ...profile, objectives: [...profile.objectives], propertyTypes: [...profile.propertyTypes] }, 'EUR')).toMatchObject({
-      market: 'sofia',
-      propertyType: 'apartment',
-      minPrice: '100000',
-      maxPrice: '250000',
-      purpose: 'rental',
-    });
-    // A budget in another currency is not turned into euros.
-    const inLira = preferencesFromProfile({ objectives: [], targetCountries: [], propertyTypes: [], budget: '100k_250k' }, 'TRY');
-    expect(inLira.minPrice).toBeUndefined();
-    expect(inLira.maxPrice).toBeUndefined();
-  });
-
-  it('knows when the sample preferences are still on screen', () => {
-    expect(isSamplePreferences(SAMPLE_PREFERENCES)).toBe(true);
-    expect(isSamplePreferences({ ...SAMPLE_PREFERENCES, parking: 'preferred' })).toBe(false);
   });
 });
 
