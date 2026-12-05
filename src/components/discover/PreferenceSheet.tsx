@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, ChipGroup, Icon, NumberField, Text } from '@/components/ui';
 import type { CriteriaEditor } from '@/components/discover/PreferenceChips';
 import { layoutLabel, type Lang, type PreferenceField } from '@/features/discover/presentation';
+import { currencyForPlace } from '@/features/listings/places';
 import { BEDROOM_OPTIONS, LISTING_SORTS, type BedroomOption, type ListingFilters } from '@/features/listings/types';
 import { useTranslation } from '@/i18n';
 import { D } from '@/lib/finance';
@@ -149,6 +150,20 @@ function Editor({
             testID="preference-max"
           />
           <NumberField label={t('discover.edit.minPrice')} value={draft.minPrice} onChange={(minPrice) => set({ minPrice })} suffix={draft.currency} testID="preference-min" />
+          {/* The amounts are in this currency; listings priced in another are converted with the user's own rates. */}
+          <View style={{ gap: spacing.xs }} testID="preference-currency">
+            <Text variant="caption" color="textTertiary">
+              {t('listings.currency')}
+            </Text>
+            <ChipGroup
+              multiple={false}
+              selected={[draft.currency]}
+              onChange={([currency]) => {
+                if (currency) set({ currency });
+              }}
+              options={[...new Set([draft.currency, currencyForPlace(draft.place), 'EUR', 'USD', 'GBP'].filter((c): c is string => !!c))].map((c) => ({ value: c, label: c }))}
+            />
+          </View>
         </View>
       );
       break;
