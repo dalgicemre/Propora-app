@@ -15,10 +15,9 @@ import { countryName } from '@/domain/reference';
 import type { AnalysisResults } from '@/features/analysis/compute';
 import type { Formatters } from '@/hooks/useFormat';
 import type { Decimal, Metric } from '@/lib/finance';
+import { escapeHtml } from '@/lib/html';
 
-export function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
-}
+export { escapeHtml };
 
 function page(title: string, body: string, t: TFunction, generatedOn: string): string {
   const p = brand.palette;

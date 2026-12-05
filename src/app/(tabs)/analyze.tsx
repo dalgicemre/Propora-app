@@ -3,19 +3,21 @@ import { View } from 'react-native';
 
 import { LoadingList, ErrorView } from '@/components/common/StateViews';
 import { AnalysisRow } from '@/components/lists/AnalysisRow';
-import { Card, EmptyState, Icon, Screen, Section, Text, type IconName } from '@/components/ui';
+import { Card, EmptyState, Icon, ListRow, Screen, Section, Text, type IconName } from '@/components/ui';
 import { useAnalyses } from '@/data/hooks';
-import { usePlan } from '@/features/subscription/usePlan';
 import { useTranslation } from '@/i18n';
 import { useTheme } from '@/theme/ThemeProvider';
 
+/**
+ * Araçlar: the financial tools, for after a home is found. Investment
+ * analysis, the quick calculator, mortgage, saved reports, the portfolio and
+ * its overview.
+ */
 export default function AnalyzeScreen() {
   const { t } = useTranslation();
   const { colors, spacing } = useTheme();
   const analyses = useAnalyses();
-  const { isPro, limits } = usePlan();
   const list = analyses.data ?? [];
-  const own = list.filter((a) => !a.isDemo).length;
 
   const tools: readonly { icon: IconName; label: string; onPress: () => void; testID: string }[] = [
     { icon: 'calculator', label: t('analyze.quick'), onPress: () => router.push('/calculator'), testID: 'tool-quick' },
@@ -60,10 +62,14 @@ export default function AnalyzeScreen() {
         </View>
       </Section>
 
-      <Section
-        title={t('analyze.saved')}
-        caption={!isPro ? t('analyze.freeUsage', { used: Math.min(own, limits.savedAnalyses), limit: limits.savedAnalyses }) : undefined}
-      >
+      <Section>
+        <Card padded={false} style={{ paddingHorizontal: spacing.lg }}>
+          <ListRow icon="portfolio" title={t('analyze.portfolio')} onPress={() => router.push('/portfolio')} testID="tool-portfolio" />
+          <ListRow icon="home" title={t('analyze.overview')} onPress={() => router.push('/overview')} divider={false} testID="tool-overview" />
+        </Card>
+      </Section>
+
+      <Section title={t('analyze.saved')}>
         {analyses.isLoading ? (
           <LoadingList />
         ) : analyses.error ? (

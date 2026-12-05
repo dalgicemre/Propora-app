@@ -1,17 +1,20 @@
 /**
- * Listings the user saved from a search, kept on this device.
+ * Kısa listem: the listings the user saved, one list shared by Keşfet, the
+ * listing screen, similar homes and the comparison report, kept on this
+ * device so it survives a reload or a restart.
  *
- * Only a small record is kept: enough to show the listing in Saved and to
- * find it again at its source (source, listing id, link, title, asking price
- * and when it was read). No copy of the listing's text or photos is stored,
- * in line with the storage limits listing licences usually set.
+ * Only a small record is kept: enough to show the listing, compare it and
+ * find it again at its source (source, listing id, link, title, asking price,
+ * the stated facts a comparison needs, and when it was read). No copy of the
+ * listing's text or photos is stored, in line with the storage limits listing
+ * licences usually set; the comparison reads the listing again when it can.
  */
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
 import { persistStorage } from '@/lib/storage';
 
-import type { Listing, ListingSourceKind } from './types';
+import type { BuyerCommission, Listing, ListingSourceKind, ParkingInfo } from './types';
 
 export interface SavedListing {
   readonly listingId: string;
@@ -24,6 +27,18 @@ export interface SavedListing {
   readonly currency: string;
   readonly retrievedAt: string;
   readonly savedAt: string;
+  /** The facts a comparison needs, as stated when saved (absent in records saved before they were kept). */
+  readonly externalId?: string;
+  readonly market?: string;
+  readonly areaSqm?: string;
+  readonly bedrooms?: number;
+  readonly floor?: number;
+  readonly totalFloors?: number;
+  readonly building?: string;
+  readonly parking?: ParkingInfo;
+  readonly buyerCommission?: BuyerCommission;
+  /** The source's copy date, for a fixed example copy. */
+  readonly copiedOn?: string;
 }
 
 export function savedRecord(l: Listing, now = new Date()): SavedListing {
@@ -38,6 +53,16 @@ export function savedRecord(l: Listing, now = new Date()): SavedListing {
     currency: l.currency,
     retrievedAt: l.retrievedAt,
     savedAt: now.toISOString(),
+    externalId: l.externalId,
+    market: l.market,
+    areaSqm: l.areaSqm,
+    bedrooms: l.bedrooms,
+    floor: l.floor,
+    totalFloors: l.totalFloors,
+    building: l.building,
+    parking: l.parking,
+    buyerCommission: l.buyerCommission,
+    copiedOn: l.source.fixedCopy?.copiedOn,
   };
 }
 
@@ -61,6 +86,7 @@ export const useSavedListings = create<SavedListingsState>()(
       remove: (listingId) => set((s) => ({ items: s.items.filter((x) => x.listingId !== listingId) })),
       isSaved: (listingId) => get().items.some((s) => s.listingId === listingId),
     }),
-    { name: 'propora.saved-listings', storage: persistStorage, version: 1, partialize: (s) => ({ items: s.items }) },
+    // Version 2 adds the comparison facts; older records keep working without them.
+    { name: 'propora.saved-listings', storage: persistStorage, version: 2, partialize: (s) => ({ items: s.items }), migrate: (persisted) => persisted as { items: SavedListing[] } },
   ),
 );

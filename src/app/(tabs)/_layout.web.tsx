@@ -2,7 +2,7 @@
  * Web tab layout. Native tabs have no system tab bar on web, so the web build
  * uses Expo Router's headless tabs with a bottom bar that matches the app's
  * design. iOS and Android keep the native tab bar in _layout.tsx. Both open
- * on Keşfet.
+ * on Keşfet and carry the same four tabs.
  */
 import { TabList, TabSlot, TabTrigger, Tabs, type TabTriggerSlotProps } from 'expo-router/ui';
 import { Pressable } from 'react-native';
@@ -14,9 +14,8 @@ import { useTheme } from '@/theme/ThemeProvider';
 
 const TABS = [
   { name: 'index', href: '/', label: 'tabs.discover', icon: 'discover' },
-  { name: 'overview', href: '/overview', label: 'tabs.overview', icon: 'home' },
-  { name: 'analyze', href: '/analyze', label: 'tabs.analyze', icon: 'analyze' },
-  { name: 'portfolio', href: '/portfolio', label: 'tabs.portfolio', icon: 'portfolio' },
+  { name: 'shortlist', href: '/shortlist', label: 'tabs.shortlist', icon: 'bookmark' },
+  { name: 'analyze', href: '/analyze', label: 'tabs.tools', icon: 'calculator' },
   { name: 'profile', href: '/profile', label: 'tabs.profile', icon: 'profile' },
 ] as const;
 

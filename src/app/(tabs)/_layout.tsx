@@ -6,16 +6,16 @@ import { useTheme } from '@/theme/ThemeProvider';
 
 const TABS = [
   { name: 'index', label: 'tabs.discover', icon: ICONS.discover },
-  { name: 'overview', label: 'tabs.overview', icon: ICONS.home },
-  { name: 'analyze', label: 'tabs.analyze', icon: ICONS.analyze },
-  { name: 'portfolio', label: 'tabs.portfolio', icon: ICONS.portfolio },
+  { name: 'shortlist', label: 'tabs.shortlist', icon: ICONS.bookmark },
+  { name: 'analyze', label: 'tabs.tools', icon: ICONS.calculator },
   { name: 'profile', label: 'tabs.profile', icon: ICONS.profile },
 ] as const;
 
 /**
- * Native tab bar (UITabBar / Material bottom navigation) with five
- * destinations. The app opens on Keşfet: no questionnaire stands in front of
- * the search. The investor profile questions stay in Settings.
+ * Native tab bar (UITabBar / Material bottom navigation). Finding a home comes
+ * first: Keşfet, then Kısa listem with the comparison report; the financial
+ * tools (analysis, mortgage, portfolio, overview) wait under Araçlar. The app
+ * opens on Keşfet: no questionnaire stands in front of the search.
  */
 export default function TabLayout() {
   const { t } = useTranslation();

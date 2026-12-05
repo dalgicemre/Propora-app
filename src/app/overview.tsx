@@ -43,6 +43,7 @@ export default function HomeScreen() {
 
   return (
     <Screen
+      underHeader
       title={t('home.greeting')}
       headerRight={
         <View style={{ flexDirection: 'row', gap: spacing.lg }}>
@@ -136,7 +137,7 @@ export default function HomeScreen() {
       ) : null}
 
       {visible('recent_analyses') && list.length > 0 ? (
-        <Section title={t('home.recentAnalyses')} actionLabel={t('common.viewAll')} onAction={() => router.push('/(tabs)/analyze')}>
+        <Section title={t('home.recentAnalyses')} actionLabel={t('common.viewAll')} onAction={() => router.push('/analyze')}>
           <Card padded={false} style={{ paddingHorizontal: spacing.lg }}>
             {list.slice(0, 3).map((a, i, arr) => (
               <AnalysisRow key={a.id} item={a} divider={i < arr.length - 1} />

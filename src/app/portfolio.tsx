@@ -27,6 +27,7 @@ export default function PortfolioScreen() {
 
   return (
     <Screen
+      underHeader
       title={t('portfolio.title')}
       subtitle={s ? t('portfolio.subtitle', { count: s.propertyCount }) : undefined}
       headerRight={<Button label={t('common.add')} icon="add" size="sm" variant="secondary" onPress={add} testID="portfolio-add" />}
