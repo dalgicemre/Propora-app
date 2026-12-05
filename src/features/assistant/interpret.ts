@@ -330,6 +330,8 @@ function refActions(
       else actions.push({ type: 'clarify', topic: 'which_result', choices: [] });
       return;
     }
+    // "Önce göster", "show": with nothing named, "show" is not about one listing.
+    if (verb === 'select' && !own.length && !lastRef) return;
     const targets = own.length ? own : [lastRef ?? { kind: 'selected' as const }];
     for (const ref of verb === 'save' ? targets : targets.slice(0, 1)) {
       actions.push(verb === 'save' ? { type: 'save', ref } : verb === 'analyze' ? { type: 'analyze', ref } : { type: 'select', ref });
@@ -356,8 +358,9 @@ export function interpretLocally(utterance: string, ctx: InterpretContext): Assi
   if (clarify) return finish({ actions: [clarify] }, ctx);
 
   const sort = sortRequest(ws);
-  // "Put the ones near the metro first", "cheapest first": beside a sort, a bare "first" is the order, not a result.
-  const refs = sort && bareRef ? [] : refActionList;
+  // "Put the ones near the metro first", "parking first": beside an order, a bare "first" is the order, not a result.
+  const ranksParking = criteria.some((a) => a.type === 'update_criteria' && a.patch.parking === 'preferred');
+  const refs = (sort || ranksParking) && bareRef ? [] : refActionList;
   const actions: AssistantAction[] = [...criteria, ...(sort ? [{ type: 'sort' as const, order: sort }] : []), ...refs];
   if (!actions.length) return { actions: [{ type: 'clarify', topic: 'not_understood', choices: [] }] };
   return finish({ actions: actions.slice(0, 6) }, ctx);

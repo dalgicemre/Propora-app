@@ -271,7 +271,10 @@ const PARKING_WORDS = new Set([
   'гараж',
 ]);
 const PARKING_NEGATIVE_SUFFIXES = ['sız', 'siz', 'suz', 'süz'];
+/** Any Turkish form of these is about parking: "otoparklıları", "garajlı", "otoparkı". */
 const PARKING_STEMS = ['otopark', 'garaj'];
+/** "otoparksız", "otoparksızları": without parking. */
+const PARKING_WITHOUT = /^(otopark|garaj)s[ıiuü]z/;
 const NEGATION_BEFORE = new Set(['no', 'without', 'not', 'none', 'без', 'не']);
 const NEGATION_AFTER = new Set(['yok', 'istemiyorum', 'optional', 'unnecessary', 'not', 'gerekmez', 'не']);
 /** Said in the same sentence as parking, these make it a wish rather than a filter. */
@@ -291,6 +294,13 @@ const PREFERENCE_WORDS = new Set([
   'bonus',
   'plus',
   'possible',
+  // Ranking words: "otoparklıları öne al", "parking first" order the list, they do not filter it.
+  'öne',
+  'önce',
+  'öncelik',
+  'öncelikli',
+  'oncelikli',
+  'first',
   'желателно',
 ]);
 /** Said in the same sentence as parking, these make it a filter. */
@@ -672,11 +682,11 @@ function readPurpose(tokens: readonly Token[]): ListingFilters['purpose'] | unde
 }
 
 function isParkingWord(w: string): boolean {
-  return PARKING_WORDS.has(w) || PARKING_STEMS.some((s) => w.startsWith(s) && PARKING_NEGATIVE_SUFFIXES.some((x) => w.endsWith(x)));
+  return PARKING_WORDS.has(w) || PARKING_STEMS.some((s) => w.startsWith(s));
 }
 
 function parkingNegated(tokens: readonly Token[], i: number, w: string): boolean {
-  if (PARKING_NEGATIVE_SUFFIXES.some((x) => w.endsWith(x))) return true;
+  if (PARKING_NEGATIVE_SUFFIXES.some((x) => w.endsWith(x)) || PARKING_WITHOUT.test(w)) return true;
   if (NEGATION_BEFORE.has(wordAt(tokens, i - 1) ?? '') || NEGATION_BEFORE.has(wordAt(tokens, i - 2) ?? '')) return true;
   return NEGATION_AFTER.has(wordAt(tokens, i + 1) ?? '');
 }

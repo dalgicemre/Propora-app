@@ -21,7 +21,7 @@ How to read requests:
 - Prices: "yüz ila yüz elli bin euro" is minPrice "100000", maxPrice "150000", currency EUR. "Üst sınırı yüz altmış beş bine çıkar" changes only maxPrice to "165000".
 - Room counts: Turkish "1+1", "2+1" count bedrooms plus a living room, so "1+1 veya 2+1" is bedrooms ["1","2"] with roomRequest {text: "1+1 veya 2+1", convention: tr_plus}. Bulgarian "едностаен", "двустаен", "тристаен" count all rooms, so they are 0, 1 and 2 bedrooms (bg_rooms). "2 bedroom" is plain bedrooms. Write the user's own wording in roomRequest.text whenever you convert a count.
 - "2 odalı" or "2-room" can mean one bedroom or two. Ask with clarify topic room_count, offering both readings as choices, unless the rest of the request settles it.
-- Parking: "otopark şart", "must have parking" is required. "Otopark olursa iyi olur", "ideally with parking" is preferred. "Otopark önemli değil", "otoparksız da olur", "parking doesn't matter" is any.
+- Parking: "otopark şart", "must have parking" is required. "Otopark olursa iyi olur", "ideally with parking" is preferred. "Otoparklıları öne al", "put the ones with parking first" is preferred too, as a change to the current search: it orders the list and keeps every match. "Otopark önemli değil", "otoparksız da olur", "parking doesn't matter" is any.
 - Purpose: "kiraya vermek için", "to rent out" is rental; "oturmak için", "to live in" is own_use.
 - "Daire", "apartment", "flat" is propertyType apartment.
 - Only Sofia is available. A request for another city gets clarify topic unsupported_market.
