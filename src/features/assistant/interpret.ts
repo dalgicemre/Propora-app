@@ -1,0 +1,312 @@
+/**
+ * Reads a typed or spoken request on the device and turns it into the same
+ * typed plan the AI assistant returns. Rule-based, Turkish and English, no
+ * network: it is what runs when the AI assistant is not connected, and the
+ * fallback when it fails.
+ *
+ * It understands a new search ("Sofya'da … daire bul"), changes to the
+ * current one ("Üst sınırı 165 bine çıkar"), sort requests ("Metroya yakın
+ * olanları öne al"), and references to results by position ("İkinciyi kaydet
+ * ve birinciyle karşılaştır") or to the selected one ("Bunun kira tahmini …").
+ *
+ * When a request could mean two things that give different results, it asks
+ * (room counts, a lone price on a change). Otherwise it acts.
+ */
+import { parseListingQuery, type InferredFilters, type ParsedListingQuery } from '@/features/listings/query';
+import type { ListingFilters, ListingSort } from '@/features/listings/types';
+
+import { acceptPlan, type AssistantAction, type AssistantPlan, type CriteriaPatch, type ResultRef } from './plan';
+
+export interface InterpretContext {
+  readonly criteria: ListingFilters;
+  /** Results the user saw, in order. */
+  readonly resultCount: number;
+  readonly hasSelection: boolean;
+  /** A search has run in this conversation, so a change can refine it. */
+  readonly hasSearch: boolean;
+}
+
+type Verb = 'save' | 'compare' | 'analyze' | 'explain_rent' | 'select';
+
+const TR_ORDINALS: readonly (readonly [string, number])[] = [
+  ['birinci', 1],
+  ['ikinci', 2],
+  ['üçüncü', 3],
+  ['ucuncu', 3],
+  ['dördüncü', 4],
+  ['dorduncu', 4],
+  ['beşinci', 5],
+  ['besinci', 5],
+  ['altıncı', 6],
+  ['altinci', 6],
+  ['yedinci', 7],
+  ['sekizinci', 8],
+  ['dokuzuncu', 9],
+  ['onuncu', 10],
+];
+const EN_ORDINALS: Readonly<Record<string, number>> = {
+  first: 1,
+  second: 2,
+  third: 3,
+  fourth: 4,
+  fifth: 5,
+  sixth: 6,
+  seventh: 7,
+  eighth: 8,
+  ninth: 9,
+  tenth: 10,
+  '1st': 1,
+  '2nd': 2,
+  '3rd': 3,
+  '4th': 4,
+  '5th': 5,
+  '6th': 6,
+  '7th': 7,
+  '8th': 8,
+  '9th': 9,
+  '10th': 10,
+};
+/** Words that point at the selected result: "bunun", "this one", "it". */
+const THIS_WORDS = new Set(['bu', 'bunun', 'bunu', 'buna', 'bununla', 'bundan', 'onun', 'onu', 'ona', 'onunla', 'this', 'it', 'its', 'that']);
+/** Words after which a digit is a result number: "#2", "number 2", "2 numaralı". */
+const NUMBER_MARKERS = new Set(['#', 'number', 'no', 'nr', 'numara', 'numaralı', 'numarali', 'result', 'listing', 'ilan', 'sonuç']);
+
+const TR_VERBS: readonly (readonly [string, Verb])[] = [
+  ['kaydet', 'save'],
+  ['kaydeder', 'save'],
+  ['favori', 'save'],
+  ['karşılaştır', 'compare'],
+  ['karsilastir', 'compare'],
+  ['kıyasla', 'compare'],
+  ['kiyasla', 'compare'],
+  ['analiz', 'analyze'],
+  ['hesapla', 'analyze'],
+  ['aç', 'select'],
+  ['seç', 'select'],
+  ['sec', 'select'],
+  ['göster', 'select'],
+  ['goster', 'select'],
+];
+const EN_VERBS: Readonly<Record<string, Verb>> = {
+  save: 'save',
+  bookmark: 'save',
+  keep: 'save',
+  compare: 'compare',
+  analyze: 'analyze',
+  analyse: 'analyze',
+  open: 'select',
+  select: 'select',
+  show: 'select',
+  pick: 'select',
+};
+/** A new search starts with one of these; otherwise criteria refine the current search. */
+const SEARCH_VERBS = new Set(['bul', 'ara', 'arıyorum', 'ariyorum', 'istiyorum', 'find', 'search', 'looking', 'look', 'want', 'need']);
+
+function words(text: string): string[] {
+  return text
+    .replace(/İ/g, 'i')
+    .toLowerCase()
+    .replace(/#(\d)/g, '# $1')
+    .replace(/[,.;:!?()"“”„«»]/g, ' ')
+    .split(/\s+/)
+    .map((w) => w.split(/['’]/)[0] ?? '')
+    .filter((w) => w !== '');
+}
+
+function trOrdinal(w: string): number | undefined {
+  if (w.startsWith('ilk')) return 1;
+  for (const [stem, n] of TR_ORDINALS) if (w.startsWith(stem)) return n;
+  return undefined;
+}
+
+function isLast(w: string): boolean {
+  return w === 'last' || w.startsWith('sonuncu');
+}
+
+function verbOf(w: string): { verb: Verb; lang: 'tr' | 'en' } | undefined {
+  const en = EN_VERBS[w];
+  if (en) return { verb: en, lang: 'en' };
+  for (const [stem, verb] of TR_VERBS) if (w.startsWith(stem)) return { verb, lang: 'tr' };
+  return undefined;
+}
+
+interface Mention {
+  readonly at: number;
+  readonly ref?: ResultRef;
+  readonly verb?: Verb;
+  readonly lang?: 'tr' | 'en';
+}
+
+function mentions(ws: readonly string[], resultCount: number): Mention[] {
+  const out: Mention[] = [];
+  ws.forEach((w, at) => {
+    const ordinal = trOrdinal(w) ?? EN_ORDINALS[w];
+    if (ordinal !== undefined) {
+      out.push({ at, ref: { kind: 'position', position: ordinal } });
+      return;
+    }
+    if (isLast(w) && resultCount > 0) {
+      out.push({ at, ref: { kind: 'position', position: resultCount } });
+      return;
+    }
+    if (/^\d{1,2}$/.test(w) && NUMBER_MARKERS.has(ws[at - 1] ?? '')) {
+      out.push({ at, ref: { kind: 'position', position: Number(w) } });
+      return;
+    }
+    if (/^\d{1,2}$/.test(w) && (ws[at + 1] === 'numaralı' || ws[at + 1] === 'numarali')) {
+      out.push({ at, ref: { kind: 'position', position: Number(w) } });
+      return;
+    }
+    if (THIS_WORDS.has(w)) {
+      out.push({ at, ref: { kind: 'selected' } });
+      return;
+    }
+    const v = verbOf(w);
+    if (v) out.push({ at, verb: v.verb, lang: v.lang });
+  });
+  return out;
+}
+
+/** "Bunun kira tahmini neye dayanıyor?", "What is the rent estimate based on?" */
+function asksAboutRent(ws: readonly string[]): boolean {
+  const rent = ws.some((w) => w.startsWith('kira') || w === 'rent' || w === 'rental' || w === 'наем');
+  if (!rent) return false;
+  const how = ['tahmin', 'dayan', 'nereden', 'neden', 'nasıl', 'nasil', 'kanıt', 'estimate', 'based', 'why', 'how', 'where', 'evidence', 'comparable'];
+  return ws.some((w) => how.some((h) => w.startsWith(h)));
+}
+
+function sortRequest(ws: readonly string[]): ListingSort | undefined {
+  const has = (...xs: string[]) => xs.some((x) => ws.some((w) => w.startsWith(x)));
+  if (has('metro', 'метро', 'subway', 'underground')) return 'metro_distance';
+  if ((has('en') && has('ucuz')) || has('cheapest', 'ucuzdan')) return 'price_asc';
+  if ((has('en') && has('pahalı', 'pahali')) || has('expensive', 'pahalıdan')) return 'price_desc';
+  if (has('metrekare', 'per m2', 'sqm') && has('fiyat', 'price')) return 'price_per_sqm';
+  if ((has('en') && has('yeni')) || has('newest', 'latest')) return 'newest';
+  return undefined;
+}
+
+function toPatch(f: InferredFilters): CriteriaPatch {
+  const patch: { -readonly [K in keyof CriteriaPatch]: CriteriaPatch[K] } = {};
+  if (f.market === 'sofia') patch.market = 'sofia';
+  if (f.propertyType && f.propertyType !== 'other') patch.propertyType = f.propertyType;
+  if (f.currency && /^[A-Z]{3}$/.test(f.currency)) patch.currency = f.currency;
+  if (f.minPrice) patch.minPrice = f.minPrice;
+  if (f.maxPrice) patch.maxPrice = f.maxPrice;
+  if (f.bedrooms) patch.bedrooms = [...f.bedrooms];
+  if (f.roomRequest) patch.roomRequest = f.roomRequest;
+  if (f.parking) patch.parking = f.parking;
+  if (f.purpose) patch.purpose = f.purpose;
+  return patch;
+}
+
+/** A city name the app does not search yet ("İstanbul'da", "in Plovdiv"). */
+const OTHER_CITIES = ['istanbul', 'ankara', 'izmir', 'antalya', 'plovdiv', 'varna', 'burgas', 'london', 'dubai', 'berlin', 'lisbon', 'athens'];
+
+function criteriaActions(parsed: ParsedListingQuery, ws: readonly string[], ctx: InterpretContext): AssistantAction[] {
+  const patch = toPatch(parsed.filters);
+  const startsSearch = ws.some((w) => SEARCH_VERBS.has(w)) && (!!patch.propertyType || !!patch.market || parsed.understood.length >= 2);
+  const mode: 'new' | 'refine' = startsSearch || !ctx.hasSearch ? 'new' : 'refine';
+
+  if (parsed.ambiguousRooms !== undefined) {
+    const n = parsed.ambiguousRooms;
+    // "2 rooms" may be 2 bedrooms (Turkish 2+1) or 2 rooms in total, the living room included (1+1).
+    const bedroomsOf = (b: number) => (b >= 4 ? '4+' : String(b)) as '0' | '1' | '2' | '3' | '4+';
+    return [
+      {
+        type: 'clarify',
+        topic: 'room_count',
+        choices: [
+          { mode, patch: { ...patch, bedrooms: [bedroomsOf(n - 1)], roomRequest: { text: `${n - 1}+1`, convention: 'tr_plus' } } },
+          { mode, patch: { ...patch, bedrooms: [bedroomsOf(n)], roomRequest: { text: `${n}+1`, convention: 'tr_plus' } } },
+        ],
+      },
+    ];
+  }
+
+  // A lone price while changing a search: the highest or the lowest?
+  if (mode === 'refine' && parsed.bareAmount && Object.keys(patch).every((k) => k === 'maxPrice' || k === 'currency')) {
+    const { value } = parsed.bareAmount;
+    return [
+      {
+        type: 'clarify',
+        topic: 'budget_bound',
+        choices: [
+          { mode, patch: { ...patch, maxPrice: value } },
+          { mode, patch: { minPrice: value, ...(patch.currency ? { currency: patch.currency } : {}) } },
+        ],
+      },
+    ];
+  }
+
+  if (!Object.keys(patch).length) return [];
+  return [{ type: 'update_criteria', mode, patch }];
+}
+
+function refActions(ws: readonly string[], ctx: InterpretContext): { actions: AssistantAction[]; mentionedRefs: boolean } {
+  const ms = mentions(ws, ctx.resultCount);
+  const refs = ms.filter((m) => m.ref);
+  const verbs = ms.filter((m) => m.verb);
+  const actions: AssistantAction[] = [];
+  let lastRef: ResultRef | undefined;
+
+  if (asksAboutRent(ws)) {
+    const ref = refs.find((m) => m.ref?.kind === 'position')?.ref ?? { kind: 'selected' as const };
+    return { actions: [{ type: 'explain_rent', ref }], mentionedRefs: true };
+  }
+
+  if (!verbs.length) {
+    // "İkinciyi", "the second one": open that result.
+    const only = refs.length === 1 ? refs[0]?.ref : undefined;
+    if (only && only.kind === 'position') actions.push({ type: 'select', ref: only });
+    return { actions, mentionedRefs: refs.length > 0 };
+  }
+
+  const turkish = verbs.every((v) => v.lang === 'tr');
+  verbs.forEach((v, i) => {
+    const prev = verbs[i - 1]?.at ?? -1;
+    const next = verbs[i + 1]?.at ?? Number.MAX_SAFE_INTEGER;
+    // Turkish puts the object before the verb, English after it.
+    const own = refs
+      .filter((m) => (turkish ? m.at > prev && m.at < v.at : m.at > v.at && m.at < next))
+      .map((m) => m.ref as ResultRef)
+      .map((r) => (r.kind === 'selected' && lastRef ? lastRef : r));
+    const verb = v.verb as Verb;
+    if (verb === 'compare') {
+      const list = own.length >= 2 ? own : [...(lastRef ? [lastRef] : ctx.hasSelection ? [{ kind: 'selected' as const }] : []), ...own];
+      const unique = list.filter((r, k) => list.findIndex((x) => JSON.stringify(x) === JSON.stringify(r)) === k);
+      if (unique.length >= 2) actions.push({ type: 'compare', refs: unique.slice(0, 4) });
+      else actions.push({ type: 'clarify', topic: 'which_result', choices: [] });
+      return;
+    }
+    const targets = own.length ? own : [lastRef ?? { kind: 'selected' as const }];
+    for (const ref of verb === 'save' ? targets : targets.slice(0, 1)) {
+      actions.push(verb === 'save' ? { type: 'save', ref } : verb === 'analyze' ? { type: 'analyze', ref } : { type: 'select', ref });
+      lastRef = ref;
+    }
+  });
+  return { actions, mentionedRefs: refs.length > 0 };
+}
+
+export function interpretLocally(utterance: string, ctx: InterpretContext): AssistantPlan {
+  const ws = words(utterance);
+  const otherCity = OTHER_CITIES.find((c) => ws.some((w) => w.startsWith(c)));
+  const parsed = parseListingQuery(utterance);
+  if (otherCity && !parsed.filters.market) {
+    return { actions: [{ type: 'clarify', topic: 'unsupported_market', choices: [] }] };
+  }
+
+  const { actions: refs } = refActions(ws, ctx);
+  const criteria = refs.some((a) => a.type === 'explain_rent') ? [] : criteriaActions(parsed, ws, ctx);
+  const clarify = criteria.find((a) => a.type === 'clarify');
+  if (clarify) return finish({ actions: [clarify] }, ctx);
+
+  const sort = sortRequest(ws);
+  const actions: AssistantAction[] = [...criteria, ...(sort ? [{ type: 'sort' as const, order: sort }] : []), ...refs];
+  if (!actions.length) return { actions: [{ type: 'clarify', topic: 'not_understood', choices: [] }] };
+  return finish({ actions: actions.slice(0, 6) }, ctx);
+}
+
+function finish(plan: AssistantPlan, ctx: InterpretContext): AssistantPlan {
+  const accepted = acceptPlan(plan, { resultCount: ctx.resultCount, hasSelection: ctx.hasSelection });
+  return accepted.ok ? accepted.plan : { actions: [{ type: 'clarify', topic: 'not_understood', choices: [] }] };
+}
