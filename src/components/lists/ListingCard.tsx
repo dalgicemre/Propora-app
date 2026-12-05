@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import { Badge, Card, Icon, Text, type IconName } from '@/components/ui';
 import { pricePerSqm } from '@/features/listings/filter';
+import { photoFit, photoSource } from '@/features/listings/photo';
 import { useMetroLabel } from '@/features/listings/metro/useMetroLabel';
 import type { Listing } from '@/features/listings/types';
 import { useFormat } from '@/hooks/useFormat';
@@ -58,9 +59,9 @@ export function ListingCard({ listing, onPress }: { readonly listing: Listing; r
     >
       {photo ? (
         <Image
-          source={{ uri: photo.uri }}
+          source={photoSource(photo)}
           recyclingKey={listing.id}
-          contentFit="cover"
+          contentFit={photoFit(photo)}
           transition={150}
           accessibilityLabel={listing.title}
           style={{ width: '100%', aspectRatio: 16 / 9, backgroundColor: colors.surfaceMuted }}

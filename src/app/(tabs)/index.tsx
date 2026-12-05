@@ -1,19 +1,22 @@
 /**
- * Keşfet, the screen the app opens on.
+ * Keşfet, the screen the app opens on: which homes fit my criteria?
  *
  * A returning user sees the homes that fit their last search straight away.
  * A first-time user is asked one question, in their own words ("Nasıl bir ev
- * arıyorsunuz?"), with no questionnaire; until then every home for sale in
- * the city is listed. If a search leaves out something essential (the city),
- * the assistant asks for that alone.
+ * arıyorsun?"), with no questionnaire; until then every listing is shown. If
+ * a search leaves out something essential (the city), the assistant asks for
+ * that alone.
  *
- * Top to bottom: the city, a short heading, one compact search field with the
- * microphone, the search as editable chips, where the listings come from, the
- * last exchange with the assistant, then the list. Each home offers
- * "Benzerlerini bul"; below the list, "Başka evler göster" brings homes of
- * the same search the user has not seen. A search with no match offers one
- * specific way to widen it, applied only when tapped. Mortgage and yield
- * tools live on the listing, under "Yatırım analizi".
+ * Top to bottom, so the first home's photo and price fit on a phone screen:
+ * the place and Kısa listem, a heading made from the search ("Sofya’da
+ * satılık daireler"), one search field with the microphone, the search as
+ * chips (max budget and rooms always one tap away, the rest under
+ * "Filtreler"), where the listings come from (the fixed example selection is
+ * never presented as live), the last exchange, then one column of homes (two
+ * on a wide screen). Each home offers "İlanı aç", the shortlist and
+ * "Benzerlerini bul". A search with no match names the criterion that rules
+ * everything out and offers one specific change, applied only when tapped.
+ * Mortgage, yield and portfolio tools are under Araçlar and on the listing.
  */
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
@@ -21,11 +24,12 @@ import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { AssistantInput } from '@/components/assistant/AssistantInput';
 import { AssistantThread } from '@/components/assistant/AssistantThread';
+import { DataStatus } from '@/components/discover/DataStatus';
 import { ExpansionOfferButton } from '@/components/discover/ExpansionOfferButton';
 import { ListingFeedCard } from '@/components/discover/ListingFeedCard';
 import { ListingGrid } from '@/components/discover/ListingGrid';
 import { PHOTO_ASPECT } from '@/components/discover/ListingPhoto';
-import { PreferenceChips } from '@/components/discover/PreferenceChips';
+import { PreferenceChips, type CriteriaEditor } from '@/components/discover/PreferenceChips';
 import { PreferenceSheet } from '@/components/discover/PreferenceSheet';
 import { Button, EmptyState, Icon, Screen, Text } from '@/components/ui';
 import { countryName } from '@/domain/reference';
@@ -33,15 +37,17 @@ import { useAssistantStore } from '@/features/assistant/store';
 import { useAssistant } from '@/features/assistant/useAssistant';
 import { applySearch } from '@/features/discover/applySearch';
 import { suggestExpansion } from '@/features/discover/expansion';
-import { type PreferenceField } from '@/features/discover/presentation';
+import type { Lang } from '@/features/discover/presentation';
 import { isSeen, seenIdsOf, useSeenListings } from '@/features/discover/seen';
 import { listingActions } from '@/features/discover/useCurrentSearch';
+import { constraintLabel } from '@/features/discover/wording';
 import { marketById, PILOT_MARKET } from '@/features/listings/markets';
 import { METRO_ATTRIBUTION } from '@/features/listings/metro/sofia';
 import { liveErrorCodeOf, type LiveSourceErrorCode } from '@/features/listings/providers';
 import { useSavedListings } from '@/features/listings/saved';
 import { useListingSearchStore } from '@/features/listings/store';
 import type { ListingFilters } from '@/features/listings/types';
+import { useFormat } from '@/hooks/useFormat';
 import { useLocale } from '@/hooks/useLocale';
 import { useTranslation } from '@/i18n';
 import { track } from '@/lib/analytics';
@@ -83,9 +89,11 @@ function LiveUnavailable({ code, onRetry }: { readonly code: LiveSourceErrorCode
 }
 
 export default function DiscoverScreen() {
-  const { t } = useTranslation();
-  const { colors, spacing } = useTheme();
+  const { t, i18n } = useTranslation();
+  const fmt = useFormat();
+  const { colors, spacing, radii } = useTheme();
   const locale = useLocale();
+  const lang: Lang = i18n.language === 'tr' ? 'tr' : 'en';
   const hydrated = useSearchRestored();
   const view = useAssistant();
   const mode = useListingSearchStore((s) => s.mode);
@@ -97,7 +105,7 @@ export default function DiscoverScreen() {
   const changed = useAssistantStore((s) => s.changed);
   const selectedId = useAssistantStore((s) => s.selectedId);
   const savedItems = useSavedListings((s) => s.items);
-  const [editing, setEditing] = useState<PreferenceField | undefined>();
+  const [editing, setEditing] = useState<CriteriaEditor | undefined>();
   const { criteria, results, shown } = view;
   const market = marketById(criteria.market) ?? PILOT_MARKET;
 
@@ -108,7 +116,6 @@ export default function DiscoverScreen() {
 
   const order =
     criteria.sort === 'metro_distance' ? t('discover.order.metro_distance') : criteria.parking === 'preferred' ? t('discover.order.parking') : t(`discover.order.${criteria.sort}`);
-  const sample = mode === 'demo';
   const loading = !hydrated || view.loading;
   /** No search yet on this device: ask what they want, and list everything meanwhile. */
   const firstTime = hydrated && !seeded && !hasSearch;
@@ -131,7 +138,7 @@ export default function DiscoverScreen() {
   return (
     <Screen testID="discover-screen">
       <View style={{ gap: spacing.lg }}>
-        {/* City and saved listings */}
+        {/* The place, and the shortlist one tap away */}
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: -spacing.xs }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }} testID="discover-city">
             <Icon name="location" size={16} color={colors.text} />
@@ -143,72 +150,65 @@ export default function DiscoverScreen() {
             </Text>
           </View>
           <Pressable
-            onPress={() => router.push('/saved')}
+            onPress={() => router.push('/shortlist')}
             accessibilityRole="button"
             accessibilityLabel={t('discover.savedListings', { count: savedItems.length })}
-            hitSlop={8}
+            hitSlop={4}
             testID="discover-saved-listings"
-            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 36, minWidth: 36, justifyContent: 'flex-end', opacity: pressed ? 0.6 : 1 })}
+            style={({ pressed }) => ({
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 6,
+              minHeight: 40,
+              paddingHorizontal: spacing.sm,
+              marginRight: -spacing.sm,
+              borderRadius: radii.sm,
+              backgroundColor: pressed ? colors.surfaceMuted : 'transparent',
+            })}
           >
             <Icon name={savedItems.length ? 'bookmarkFilled' : 'bookmark'} size={18} color={colors.text} />
+            <Text variant="subhead" weight="semibold">
+              {t('discover.shortlist')}
+            </Text>
             {savedItems.length ? (
-              <Text variant="subhead" weight="semibold">
-                {savedItems.length}
-              </Text>
+              <View style={{ minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary }}>
+                <Text variant="caption" weight="semibold" style={{ color: colors.onPrimary }} testID="discover-saved-count">
+                  {savedItems.length}
+                </Text>
+              </View>
             ) : null}
           </Pressable>
         </View>
 
         <Text variant="title1" accessibilityRole="header" style={{ marginTop: -spacing.xs }} testID="discover-heading">
-          {firstTime ? t('discover.headingFirst') : t('discover.heading')}
+          {t('discover.headline', { city: t(`markets.in.${market.id as 'sofia'}`), homes: t(`discover.homes.${criteria.propertyType ?? 'any'}`) })}
         </Text>
 
-        <AssistantInput
-          busy={busy}
-          placeholder={firstTime ? t('discover.searchPlaceholderFirst') : undefined}
-          onSubmit={(text, input) => void view.submit(text, input)}
-        />
+        <AssistantInput busy={busy} placeholder={t('discover.searchPlaceholder')} onSubmit={(text, input) => void view.submit(text, input)} />
 
         {firstTime ? (
-          <View style={{ gap: spacing.xs, marginTop: -spacing.xs }} testID="discover-first">
-            <Text variant="footnote" color="textSecondary">
-              {t('discover.firstHint')}
-            </Text>
-            <Pressable
-              onPress={() => void view.submit(t('discover.example'), 'text')}
-              disabled={busy}
-              accessibilityRole="button"
-              accessibilityLabel={`${t('discover.tryExample')}: ${t('discover.example')}`}
-              hitSlop={6}
-              testID="discover-try-example"
-              style={({ pressed }) => ({ minHeight: 36, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
-            >
-              <Text variant="footnote" numberOfLines={2}>
-                <Text variant="footnote" weight="semibold" style={{ color: colors.accentText }}>
-                  {`${t('discover.tryExample')}: `}
-                </Text>
-                <Text variant="footnote" color="textSecondary">{`“${t('discover.example')}”`}</Text>
-              </Text>
-            </Pressable>
-          </View>
-        ) : (
-          <PreferenceChips criteria={criteria} changed={changed} onEdit={setEditing} />
-        )}
-
-        {sample ? (
-          <View
-            style={{ flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start', paddingVertical: spacing.sm, paddingHorizontal: spacing.md, borderRadius: 10, backgroundColor: colors.surfaceMuted }}
-            testID="assistant-demo-notice"
+          <Pressable
+            onPress={() => void view.submit(t('discover.example'), 'text')}
+            disabled={busy}
+            accessibilityRole="button"
+            accessibilityLabel={`${t('discover.tryExample')}: ${t('discover.example')}`}
+            accessibilityHint={t('discover.firstHint')}
+            hitSlop={4}
+            testID="discover-try-example"
+            style={({ pressed }) => ({ minHeight: 40, justifyContent: 'center', marginTop: -spacing.xs, opacity: pressed ? 0.6 : 1 })}
           >
-            <Icon name="info" size={15} color={colors.textSecondary} style={{ marginTop: 1 }} />
-            <Text variant="caption" color="textSecondary" style={{ flex: 1 }}>
-              <Text variant="caption" weight="semibold" color="text">
-                {t('discover.preview.title')}
+            <Text variant="footnote" numberOfLines={2}>
+              <Text variant="footnote" weight="semibold" style={{ color: colors.accentText, textDecorationLine: 'underline' }}>
+                {`${t('discover.tryExample')}:`}
               </Text>
-              {` · ${t('discover.preview.body')}`}
+              <Text variant="footnote" color="textSecondary">{` “${t('discover.example')}”`}</Text>
             </Text>
-          </View>
+          </Pressable>
         ) : null}
+
+        <PreferenceChips criteria={criteria} changed={changed} onEdit={setEditing} />
+
+        {!loading && !view.isError ? <DataStatus mode={mode} listings={view.everything} /> : null}
 
         <AssistantThread view={view} />
 
@@ -247,7 +247,7 @@ export default function DiscoverScreen() {
                 <EmptyState
                   icon="search"
                   title={t('discover.empty.title')}
-                  body={offer ? t('discover.empty.offer') : t('discover.empty.body')}
+                  body={offer ? t('discover.empty.because', { constraint: constraintLabel(offer, criteria, t, fmt, lang) }) : t('discover.empty.body')}
                   testID="discover-empty"
                 />
                 {offer ? <ExpansionOfferButton offer={offer} testID="discover-expand" /> : null}
@@ -265,6 +265,7 @@ export default function DiscoverScreen() {
                       selected={l.id === selectedId}
                       saved={savedItems.some((s) => s.listingId === l.id)}
                       onOpen={() => actions.open(l)}
+                      onOpenSource={(url) => actions.openSource(l, url)}
                       onToggleSave={() => actions.toggleSave(l)}
                       onSimilar={() => actions.similar(l)}
                     />

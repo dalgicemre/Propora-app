@@ -1,13 +1,15 @@
 /**
- * Changes one search preference from its chip: a price range, the layout,
- * the purpose, parking, the property type or the order. "Apply" updates the
- * same list on Discover; "Remove" drops the preference.
+ * Changes the search from a chip: the budget, the room count, the purpose,
+ * parking, the property type or the order, one at a time; or, from
+ * "Filtreler", every criterion but the budget and the rooms together.
+ * "Apply" updates the same list on Discover; "Remove" drops the criterion.
  */
 import { useState, type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, ChipGroup, Icon, NumberField, Text } from '@/components/ui';
+import type { CriteriaEditor } from '@/components/discover/PreferenceChips';
 import { layoutLabel, type Lang, type PreferenceField } from '@/features/discover/presentation';
 import { BEDROOM_OPTIONS, LISTING_SORTS, type BedroomOption, type ListingFilters } from '@/features/listings/types';
 import { useTranslation } from '@/i18n';
@@ -79,7 +81,7 @@ export function PreferenceSheet({
   onApply,
   onClose,
 }: {
-  readonly field: PreferenceField | undefined;
+  readonly field: CriteriaEditor | undefined;
   readonly criteria: ListingFilters;
   onApply(next: ListingFilters): void;
   onClose(): void;
@@ -102,7 +104,11 @@ export function PreferenceSheet({
         testID="preference-sheet"
       >
         <View style={{ alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: colors.borderStrong, marginBottom: spacing.lg }} />
-        {field ? <Editor key={field} field={field} criteria={criteria} onApply={onApply} onClose={onClose} /> : null}
+        {field === 'all' ? (
+          <AllFilters criteria={criteria} onApply={onApply} />
+        ) : field ? (
+          <Editor key={field} field={field} criteria={criteria} onApply={onApply} onClose={onClose} />
+        ) : null}
       </View>
     </Modal>
   );
@@ -133,15 +139,16 @@ function Editor({
     case 'price':
       body = (
         <View style={{ gap: spacing.md }}>
-          <NumberField label={t('discover.edit.minPrice')} value={draft.minPrice} onChange={(minPrice) => set({ minPrice })} suffix={draft.currency} testID="preference-min" />
           <NumberField
             label={t('discover.edit.maxPrice')}
             value={draft.maxPrice}
             onChange={(maxPrice) => set({ maxPrice })}
             suffix={draft.currency}
+            hint={t('discover.edit.maxPriceHint')}
             error={priceInvalid ? t('discover.edit.priceInvalid') : null}
             testID="preference-max"
           />
+          <NumberField label={t('discover.edit.minPrice')} value={draft.minPrice} onChange={(minPrice) => set({ minPrice })} suffix={draft.currency} testID="preference-min" />
         </View>
       );
       break;
@@ -220,6 +227,73 @@ function Editor({
         ) : (
           <Button label={t('discover.edit.cancel')} variant="ghost" fullWidth onPress={onClose} />
         )}
+      </View>
+    </View>
+  );
+}
+
+/** "Filtreler": the property type, the purpose, parking and the order, applied together. */
+function AllFilters({ criteria, onApply }: { readonly criteria: ListingFilters; onApply(next: ListingFilters): void }) {
+  const { t } = useTranslation();
+  const { spacing } = useTheme();
+  const [draft, setDraft] = useState<ListingFilters>(criteria);
+  const set = (patch: Partial<ListingFilters>) => setDraft((d) => ({ ...d, ...patch }));
+  const cleared: ListingFilters = { ...criteria, propertyType: undefined, purpose: undefined, parking: 'any', sort: 'price_asc' };
+  const section = (title: string, body: ReactNode) => (
+    <View style={{ gap: spacing.xs, marginBottom: spacing.lg }}>
+      <Text variant="overline" color="textSecondary" accessibilityRole="header">
+        {title}
+      </Text>
+      {body}
+    </View>
+  );
+
+  return (
+    <View style={{ gap: spacing.lg, flexShrink: 1 }}>
+      <Text variant="title2" accessibilityRole="header">
+        {t('discover.edit.title.all')}
+      </Text>
+      <ScrollView keyboardShouldPersistTaps="handled" style={{ flexGrow: 0 }} testID="filters-sheet">
+        {section(
+          t('discover.edit.title.propertyType'),
+          <OptionList<string>
+            value={draft.propertyType ?? 'any'}
+            onChange={(v) => set({ propertyType: v === 'any' ? undefined : (v as ListingFilters['propertyType']) })}
+            options={[{ value: 'any', label: t('discover.edit.typeAny') }, ...PROPERTY_TYPES.map((p) => ({ value: p, label: t(`propertyType.${p}`) }))]}
+          />,
+        )}
+        {section(
+          t('discover.edit.title.parking'),
+          <OptionList
+            value={draft.parking}
+            onChange={(parking) => set({ parking })}
+            options={[
+              { value: 'any', label: t('discover.edit.parkingAny') },
+              { value: 'preferred', label: t('discover.edit.parkingPreferred') },
+              { value: 'required', label: t('discover.edit.parkingRequired') },
+            ]}
+          />,
+        )}
+        {section(
+          t('discover.edit.title.purpose'),
+          <OptionList<string>
+            value={draft.purpose ?? 'any'}
+            onChange={(v) => set({ purpose: v === 'any' ? undefined : (v as ListingFilters['purpose']) })}
+            options={[
+              { value: 'any', label: t('discover.edit.purposeAny') },
+              { value: 'rental', label: t('discover.edit.purposeRental') },
+              { value: 'own_use', label: t('discover.edit.purposeOwnUse') },
+            ]}
+          />,
+        )}
+        {section(
+          t('discover.edit.title.sort'),
+          <OptionList value={draft.sort} onChange={(sort) => set({ sort })} options={LISTING_SORTS.map((s) => ({ value: s, label: t(`listings.sortOption.${s}`) }))} />,
+        )}
+      </ScrollView>
+      <View style={{ gap: spacing.sm }}>
+        <Button label={t('discover.edit.showResults')} fullWidth onPress={() => onApply(draft)} testID="filters-apply" />
+        <Button label={t('discover.edit.reset')} variant="ghost" fullWidth onPress={() => onApply(cleared)} testID="filters-reset" />
       </View>
     </View>
   );

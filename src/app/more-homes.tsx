@@ -86,6 +86,7 @@ export default function MoreHomesScreen() {
                       criteria={criteria}
                       saved={savedItems.some((s) => s.listingId === l.id)}
                       onOpen={() => actions.open(l)}
+                      onOpenSource={(url) => actions.openSource(l, url)}
                       onToggleSave={() => actions.toggleSave(l)}
                       onSimilar={() => actions.similar(l)}
                     />

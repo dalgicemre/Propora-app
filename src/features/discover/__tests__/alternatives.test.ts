@@ -29,7 +29,7 @@ describe('similar homes', () => {
     const [first] = similarHomes(byId('demo:sofia-001'), matches);
     expect(first?.listing.id).toBe('demo-agency:agency-101');
     expect(first?.place).toEqual({ kind: 'same_neighborhood' });
-    expect(first?.difference).toEqual({ kind: 'cheaper', amount: '8000', currency: 'EUR' });
+    expect(first?.facts).toEqual([{ kind: 'cheaper', amount: '8000', currency: 'EUR' }]);
   });
 
   it('only returns homes of the current search, so the budget ceiling holds, and never the home itself', () => {
@@ -48,14 +48,20 @@ describe('similar homes', () => {
     const scores = similar.map((s) => s.score);
     expect([...scores].sort((a, b) => a - b)).toEqual(scores);
     // Mladost 1, 700 m away, same price and size: the closest.
-    expect(similar[0]).toMatchObject({ listing: { id: 'demo-agency:agency-101' }, place: { kind: 'distance', meters: 700 }, difference: { kind: 'alike' } });
+    expect(similar[0]).toMatchObject({ listing: { id: 'demo-agency:agency-101' }, place: { kind: 'distance', meters: 700 }, facts: [{ kind: 'alike', same: false }] });
   });
 
-  it('names a trade-off: cheaper but smaller, larger but dearer', () => {
+  it('names a trade-off: smaller but cheaper, larger but dearer', () => {
     const cheap = similarHomes(byId('demo:sofia-003'), matches).find((s) => s.listing.id === 'demo:sofia-018');
-    expect(cheap?.difference).toEqual({ kind: 'cheaper', amount: '12500', currency: 'EUR', smallerSqm: 6 });
+    expect(cheap?.facts).toEqual([
+      { kind: 'smaller', sqm: 6 },
+      { kind: 'cheaper', amount: '12500', currency: 'EUR' },
+    ]);
     const big = similarHomes(byId('demo:sofia-018'), matches).find((s) => s.listing.id === 'demo:sofia-003');
-    expect(big?.difference).toEqual({ kind: 'larger', sqm: 6, pricier: '12500', currency: 'EUR' });
+    expect(big?.facts).toEqual([
+      { kind: 'larger', sqm: 6 },
+      { kind: 'pricier', amount: '12500', currency: 'EUR' },
+    ]);
   });
 
   it('leaves out other agencies’ copies of the same home', () => {

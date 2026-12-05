@@ -4,7 +4,9 @@
  * and mode, shared with Keşfet, so nothing is fetched twice.
  */
 import { router } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
 import { useMemo } from 'react';
+import { Linking, Platform } from 'react-native';
 
 import { useAssistantStore } from '@/features/assistant/store';
 import { filterListings } from '@/features/listings/filter';
@@ -39,7 +41,13 @@ export function useCurrentSearch() {
   };
 }
 
-export type DiscoverySurface = 'discover' | 'similar' | 'more_homes';
+export type DiscoverySurface = 'discover' | 'similar' | 'more_homes' | 'shortlist' | 'detail' | 'report';
+
+/** The original listing at its source: a new tab on the web, the in-app browser on a phone. */
+export function openListingSource(url: string): void {
+  if (Platform.OS === 'web') void Linking.openURL(url);
+  else void WebBrowser.openBrowserAsync(url);
+}
 
 /** What a card's taps do, the same on every list of homes. */
 export function listingActions(mode: string, from: DiscoverySurface) {
@@ -49,6 +57,11 @@ export function listingActions(mode: string, from: DiscoverySurface) {
       if (from === 'discover') useAssistantStore.getState().select(l.id);
       track('listing_opened', { mode, from });
       router.push({ pathname: '/listings/[id]', params: { id: l.id } });
+    },
+    openSource(l: Listing, url: string) {
+      useSeenListings.getState().markSeen(seenIdsOf([l]));
+      track('listing_source_opened', { mode, from });
+      openListingSource(url);
     },
     toggleSave(l: Listing) {
       const saved = useSavedListings.getState();

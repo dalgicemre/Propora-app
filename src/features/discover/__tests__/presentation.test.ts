@@ -37,9 +37,15 @@ const listing = (n: string): Listing => {
 
 describe('preference chips', () => {
   it('words a saved search the way a Turkish investor says them', () => {
-    expect(preferenceChips(SAMPLE_PREFERENCES, 'tr').map((c) => c.label)).toEqual(['Daire', '100–150 bin €', '1+1 / 2+1', 'Kiralık yatırım']);
-    expect(preferenceChips({ ...SAMPLE_PREFERENCES, parking: 'preferred' }, 'tr').map((c) => c.label)).toContain('Otopark tercihi');
+    expect(preferenceChips(SAMPLE_PREFERENCES, 'tr').map((c) => c.label)).toEqual(['Daire', '100–150 bin €', '1+1 / 2+1', 'Kiraya vermek için']);
+    expect(preferenceChips({ ...SAMPLE_PREFERENCES, parking: 'preferred' }, 'tr').map((c) => c.label)).toContain('Tercihen otoparklı');
     expect(preferenceChips({ ...SAMPLE_PREFERENCES, parking: 'required' }, 'tr').map((c) => c.label)).toContain('Otopark şart');
+  });
+
+  it('tells a limit from a preference: the ceiling and required parking bind, preferred parking only orders', () => {
+    const strength = (f: typeof SAMPLE_PREFERENCES) => Object.fromEntries(preferenceChips(f, 'tr').map((c) => [c.field, c.strength]));
+    expect(strength({ ...SAMPLE_PREFERENCES, parking: 'preferred' })).toEqual({ propertyType: 'limit', price: 'limit', bedrooms: 'limit', purpose: 'context', parking: 'preference' });
+    expect(strength({ ...SAMPLE_PREFERENCES, parking: 'required' }).parking).toBe('limit');
   });
 
   it('keeps the Turkish room count in English when the user asked in it', () => {

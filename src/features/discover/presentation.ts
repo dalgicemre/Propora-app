@@ -80,25 +80,39 @@ const TYPE_LABELS: Readonly<Record<Lang, Readonly<Record<string, string>>>> = {
 };
 
 const WORDS = {
-  tr: { rental: 'Kiralık yatırım', own_use: 'Oturmak için', preferred: 'Otopark tercihi', required: 'Otopark şart' },
-  en: { rental: 'To rent out', own_use: 'To live in', preferred: 'Parking preferred', required: 'Parking required' },
+  tr: { rental: 'Kiraya vermek için', own_use: 'Oturmak için', preferred: 'Tercihen otoparklı', required: 'Otopark şart' },
+  en: { rental: 'To rent out', own_use: 'To live in', preferred: 'Preferably with parking', required: 'Parking required' },
 } as const;
+
+/**
+ * How a chip binds the search: a `limit` leaves out every listing outside it
+ * (the price ceiling, the layout, the type, required parking); a `preference`
+ * only orders the list (parking preferred); `context` changes neither the
+ * matches nor what counts (the purpose, the order).
+ */
+export type ChipStrength = 'limit' | 'preference' | 'context';
 
 export interface PreferenceChip {
   readonly field: PreferenceField;
   readonly label: string;
+  readonly strength: ChipStrength;
+}
+
+function strengthOf(field: PreferenceField, f: ListingFilters): ChipStrength {
+  if (field === 'parking') return f.parking === 'preferred' ? 'preference' : 'limit';
+  return field === 'purpose' || field === 'sort' ? 'context' : 'limit';
 }
 
 /** One short chip per preference that is set. */
 export function preferenceChips(f: ListingFilters, lang: Lang): PreferenceChip[] {
-  const chips: PreferenceChip[] = [];
+  const chips: Omit<PreferenceChip, 'strength'>[] = [];
   if (f.propertyType && f.propertyType !== 'other') chips.push({ field: 'propertyType', label: TYPE_LABELS[lang][f.propertyType] ?? f.propertyType });
   if (f.minPrice || f.maxPrice) chips.push({ field: 'price', label: compactPriceRange(f.minPrice, f.maxPrice, f.currency, lang) });
   if (f.bedrooms.length) chips.push({ field: 'bedrooms', label: bedroomsChip(f, lang) });
   if (f.purpose) chips.push({ field: 'purpose', label: WORDS[lang][f.purpose] });
   if (f.parking !== 'any') chips.push({ field: 'parking', label: WORDS[lang][f.parking] });
   if (f.sort !== 'price_asc') chips.push({ field: 'sort', label: SORT_LABELS[lang][f.sort] });
-  return chips;
+  return chips.map((c) => ({ ...c, strength: strengthOf(c.field, f) }));
 }
 
 /** The preferences a change touched: they are marked on their chips until the next change. */
@@ -163,4 +177,25 @@ export function caveat(l: Listing, f: ListingFilters, reason: MatchReason | unde
   const parking = f.parking !== 'any' && reason?.kind !== 'parking' ? parkingStatus(l) : undefined;
   const metroUnknown = f.sort === 'metro_distance' && !nearestMetro(l);
   return { ...(parking ? { parking } : {}), ...(metroUnknown ? { metroUnknown } : {}) };
+}
+
+/**
+ * The one detail a card adds beyond price, place, layout and size, when the
+ * source states one: who pays the buyer's commission, a terrace, parking that
+ * comes with the flat, which way it faces, or that it is the top floor.
+ */
+export type CardDetail =
+  | { readonly kind: 'commission'; readonly commission: 'none' | 'charged' }
+  | { readonly kind: 'terrace'; readonly terrace: 'roof_terrace' | 'terrace' }
+  | { readonly kind: 'parking'; readonly parking: 'garage' | 'parking_space' }
+  | { readonly kind: 'facing'; readonly direction: 'north' | 'east' | 'south' | 'west'; readonly part?: 'living_room' }
+  | { readonly kind: 'top_floor' };
+
+export function cardDetail(l: Listing): CardDetail | undefined {
+  if (l.buyerCommission) return { kind: 'commission', commission: l.buyerCommission };
+  if (l.terrace) return { kind: 'terrace', terrace: l.terrace };
+  if (l.parking === 'garage' || l.parking === 'parking_space') return { kind: 'parking', parking: l.parking };
+  if (l.facing) return { kind: 'facing', direction: l.facing.direction, ...(l.facing.part ? { part: l.facing.part } : {}) };
+  if (l.floor !== undefined && l.totalFloors !== undefined && l.floor === l.totalFloors && l.floor > 1) return { kind: 'top_floor' };
+  return undefined;
 }

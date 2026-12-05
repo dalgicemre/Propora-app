@@ -1,15 +1,14 @@
 /**
  * One property for sale. Everything here is source data from the listing,
- * shown as stated and labelled as unchecked. "Yatırım analizi" holds the
- * rental yield and mortgage tools, both started from this listing's price
- * (and its rent estimate, when there is one); "Analyze investment" carries
- * the price, currency, location and size into the full analysis, so nothing
- * has to be copied or typed again. The source, any other agency listing the
+ * shown as stated and labelled as unchecked. The two actions that matter
+ * when looking for a home stay at the bottom of the screen: "İlanı aç"
+ * (the original listing at its source) and Kısa listem. "Yatırım analizi"
+ * holds the rental yield, mortgage and full analysis tools, all started from
+ * this listing's price, for later. The source, any other agency listing the
  * same home, and the original listing's link are at the end.
  */
 import { Image } from 'expo-image';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useMemo } from 'react';
 import { ScrollView, View } from 'react-native';
 
@@ -17,11 +16,14 @@ import { KeyValue } from '@/components/common/KeyValue';
 import { NotFoundView } from '@/components/common/StateViews';
 import { AnalysisRow } from '@/components/lists/AnalysisRow';
 import { useListingFacts } from '@/components/lists/ListingCard';
+import { useSourceLine } from '@/components/discover/ListingFeedCard';
 import { Badge, Button, Card, Icon, ListRow, Screen, Section, Skeleton, Text } from '@/components/ui';
 import { useAnalyses } from '@/data/hooks';
 import { countryName } from '@/domain/reference';
 import { seenIdsOf, useSeenListings } from '@/features/discover/seen';
+import { openListingSource } from '@/features/discover/useCurrentSearch';
 import { pricePerSqm } from '@/features/listings/filter';
+import { photoFit, photoSource } from '@/features/listings/photo';
 import { useMetroLabel } from '@/features/listings/metro/useMetroLabel';
 import { useListing, useMarketRentals } from '@/features/listings/providers';
 import { estimateRent } from '@/features/listings/rentEvidence';
@@ -51,8 +53,19 @@ function ListingDetail({ listing }: { readonly listing: Listing }) {
   const facts = useListingFacts(listing);
   const metro = useMetroLabel(listing);
   const saved = useSavedListings((s) => s.items.some((x) => x.listingId === listing.id));
-  const demo = listing.source.kind === 'demo';
+  const fixedCopy = listing.source.fixedCopy;
+  // Made up for trying the app: a fixed copy of a real listing is not.
+  const demo = listing.source.kind === 'demo' && !fixedCopy;
   const url = listing.url;
+  const sourceLine = useSourceLine(listing);
+  const openSource = (target: string) => {
+    track('listing_source_opened', { mode: listing.source.kind, from: 'detail' });
+    openListingSource(target);
+  };
+  const toggleSave = () => {
+    if (saved) useSavedListings.getState().remove(listing.id);
+    else if (useSavedListings.getState().save(listing)) track('listing_saved', { mode: listing.source.kind, from: 'detail' });
+  };
   const perSqm = pricePerSqm(listing);
   const location = [listing.neighborhood, listing.city, countryName(listing.country, locale)].filter(Boolean).join(', ');
   const existing = useMemo(
@@ -115,6 +128,7 @@ function ListingDetail({ listing }: { readonly listing: Listing }) {
           },
         ]
       : []),
+    ...(listing.building ? [{ label: t('listings.building'), value: listing.building }] : []),
     ...(listing.buildingYear
       ? [
           {
@@ -128,6 +142,18 @@ function ListingDetail({ listing }: { readonly listing: Listing }) {
       label: t('listings.parking'),
       value: t(`listings.parkingInfo.${listing.parking}`),
     },
+    ...(listing.buyerCommission ? [{ label: t('listings.buyerCommission'), value: t(`report.commission.${listing.buyerCommission}`) }] : []),
+    ...(listing.facing
+      ? [
+          {
+            label: t('listings.facing'),
+            value: t(listing.facing.part === 'living_room' ? 'discover.detail.facingLivingRoom' : 'discover.detail.facing', {
+              direction: t(`discover.direction.${listing.facing.direction}`),
+            }),
+          },
+        ]
+      : []),
+    ...(listing.terrace ? [{ label: t('listings.terrace'), value: t(`listings.terraceKind.${listing.terrace}`) }] : []),
     ...(metro ? [{ label: t('assistant.compare.metro'), value: metro }] : []),
     ...(listing.listedOn ? [{ label: t('listings.listedOn'), value: fmt.date(listing.listedOn) }] : []),
   ];
@@ -137,40 +163,58 @@ function ListingDetail({ listing }: { readonly listing: Listing }) {
       underHeader
       testID="listing-screen"
       footer={
-        <Button
-          label={t('listings.analyze')}
-          icon="analyze"
-          size="lg"
-          fullWidth
-          onPress={() => {
-            track('listing_analyzed', { mode: listing.source.kind });
-            router.push({
-              pathname: '/analysis/from-listing',
-              params: { id: listing.id },
-            });
-          }}
-          testID="listing-analyze"
-        />
+        <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+          {url ? (
+            <Button
+              label={t('discover.card.openSource')}
+              icon="external"
+              onPress={() => openSource(url)}
+              accessibilityHint={t('discover.card.openSourceHint', { name: sourceName(listing.source, t) })}
+              style={{ flex: 1 }}
+              testID="listing-open-source"
+            />
+          ) : null}
+          <Button
+            label={saved ? t('discover.card.inShortlist') : t('discover.card.save')}
+            icon={saved ? 'bookmarkFilled' : 'bookmark'}
+            variant="secondary"
+            onPress={toggleSave}
+            accessibilityHint={saved ? t('discover.card.unsave') : undefined}
+            style={{ flex: url ? undefined : 1 }}
+            testID="listing-save"
+          />
+        </View>
       }
     >
       <Stack.Screen options={{ title: listing.neighborhood ?? listing.city }} />
       <View style={{ gap: spacing.lg, marginBottom: spacing.xxl }}>
         {listing.photos.length ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }}>
+          <ScrollView horizontal={listing.photos.length > 1} showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm, flexGrow: 1 }}>
             {listing.photos.map((p, i) => (
-              <Image
-                key={p.uri}
-                source={{ uri: p.uri }}
-                contentFit="cover"
-                transition={150}
-                accessibilityLabel={`${listing.title} ${i + 1}/${listing.photos.length}`}
-                style={{
-                  width: 300,
-                  aspectRatio: 4 / 3,
-                  borderRadius: radii.md,
-                  backgroundColor: colors.surfaceMuted,
-                }}
-              />
+              <View key={`${i}-${p.uri}`} style={{ width: listing.photos.length > 1 ? 300 : '100%' }} testID={`listing-photo-${i + 1}`}>
+                <Image
+                  source={photoSource(p)}
+                  contentFit={photoFit(p)}
+                  transition={150}
+                  accessibilityLabel={[p.kind ? t(`discover.photoKind.${p.kind}`) : undefined, `${listing.title} ${i + 1}/${listing.photos.length}`].filter(Boolean).join(', ')}
+                  style={{
+                    width: '100%',
+                    aspectRatio: 4 / 3,
+                    borderRadius: radii.md,
+                    backgroundColor: p.kind === 'floor_plan' ? colors.surface : colors.surfaceMuted,
+                  }}
+                />
+                {p.kind ? (
+                  <View
+                    style={{ position: 'absolute', left: spacing.sm, bottom: spacing.sm, paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: radii.sm - 2, backgroundColor: colors.background }}
+                    testID={`listing-photo-${i + 1}-kind`}
+                  >
+                    <Text variant="caption" weight="semibold">
+                      {t(`discover.photoKind.${p.kind}`)}
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
             ))}
           </ScrollView>
         ) : (
@@ -207,19 +251,6 @@ function ListingDetail({ listing }: { readonly listing: Listing }) {
           ) : null}
           <Text variant="title2">{listing.title}</Text>
           <Button
-            label={saved ? t('listings.savedListing') : t('listings.save')}
-            icon={saved ? 'bookmarkFilled' : 'bookmark'}
-            variant="secondary"
-            size="sm"
-            onPress={() => {
-              if (saved) useSavedListings.getState().remove(listing.id);
-              else if (useSavedListings.getState().save(listing)) track('listing_saved', { mode: listing.source.kind, from: 'detail' });
-            }}
-            accessibilityHint={saved ? t('saved.remove') : undefined}
-            style={{ alignSelf: 'flex-start', marginVertical: spacing.xs }}
-            testID="listing-save"
-          />
-          <Button
             label={t('listings.similar')}
             icon="similar"
             variant="secondary"
@@ -229,7 +260,7 @@ function ListingDetail({ listing }: { readonly listing: Listing }) {
               router.push({ pathname: '/similar/[id]', params: { id: listing.id } });
             }}
             accessibilityHint={t('discover.card.similarHint')}
-            style={{ alignSelf: 'flex-start' }}
+            style={{ alignSelf: 'flex-start', marginVertical: spacing.xs }}
             testID="listing-similar"
           />
           <View
@@ -268,6 +299,16 @@ function ListingDetail({ listing }: { readonly listing: Listing }) {
           </View>
         </View>
 
+        {fixedCopy ? (
+          <Card tone="muted" testID="listing-fixed-copy">
+            <View style={{ flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' }}>
+              <Icon name="info" size={18} color={colors.accentText} />
+              <Text variant="footnote" style={{ flex: 1 }}>
+                {t('listings.fixedCopyNotice', { name: sourceName(listing.source, t), date: fmt.date(fixedCopy.copiedOn) })}
+              </Text>
+            </View>
+          </Card>
+        ) : null}
         {demo ? (
           <Card tone="muted">
             <View
@@ -325,9 +366,19 @@ function ListingDetail({ listing }: { readonly listing: Listing }) {
             icon="calculator"
             title={t('listings.mortgage')}
             subtitle={t('listings.mortgageHint')}
-            divider={false}
             onPress={() => router.push({ pathname: '/calculator', params: { mode: 'mortgage', price: listing.price, currency: listing.currency } })}
             testID="listing-mortgage"
+          />
+          <ListRow
+            icon="analyze"
+            title={t('listings.analyze')}
+            subtitle={t('analyze.newAnalysisBody')}
+            divider={false}
+            onPress={() => {
+              track('listing_analyzed', { mode: listing.source.kind });
+              router.push({ pathname: '/analysis/from-listing', params: { id: listing.id } });
+            }}
+            testID="listing-analyze"
           />
         </Card>
       </Section>
@@ -344,7 +395,7 @@ function ListingDetail({ listing }: { readonly listing: Listing }) {
         <Card testID="listing-source">
           <Text variant="headline">{sourceName(listing.source, t)}</Text>
           <Text variant="footnote" color="textSecondary" style={{ marginTop: spacing.xs }}>
-            {`${t('listings.retrievedAt')}: ${fmt.date(listing.retrievedAt)}`}
+            {fixedCopy ? sourceLine : `${t('listings.retrievedAt')}: ${fmt.date(listing.retrievedAt)}`}
           </Text>
           {url ? (
             <Button
@@ -352,7 +403,7 @@ function ListingDetail({ listing }: { readonly listing: Listing }) {
               icon="external"
               variant="secondary"
               size="sm"
-              onPress={() => void WebBrowser.openBrowserAsync(url)}
+              onPress={() => openSource(url)}
               style={{ alignSelf: 'flex-start', marginTop: spacing.md }}
               testID="listing-open-original"
             />
@@ -374,7 +425,7 @@ function ListingDetail({ listing }: { readonly listing: Listing }) {
                       {`${sourceName(c.source, t)} · ${fmt.money(c.price, c.currency, { wholeUnits: true })}`}
                     </Text>
                     {copyUrl ? (
-                      <Button label={t('listings.openOriginal')} icon="external" variant="ghost" size="sm" onPress={() => void WebBrowser.openBrowserAsync(copyUrl)} />
+                      <Button label={t('listings.openOriginal')} icon="external" variant="ghost" size="sm" onPress={() => openSource(copyUrl)} />
                     ) : null}
                   </View>
                 );

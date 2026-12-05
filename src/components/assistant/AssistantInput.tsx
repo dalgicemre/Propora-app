@@ -59,9 +59,9 @@ export function AssistantInput({ busy, onSubmit, placeholder }: AssistantInputPr
           paddingLeft: spacing.md,
           paddingRight: 5,
           gap: spacing.xs,
-          borderRadius: radii.pill,
-          borderWidth: 1,
-          borderColor: focused ? colors.text : colors.borderStrong,
+          borderRadius: radii.sm,
+          borderWidth: focused ? 1.5 : 1,
+          borderColor: focused ? colors.text : colors.outline,
           backgroundColor: colors.surface,
         }}
         testID="assistant-panel"
