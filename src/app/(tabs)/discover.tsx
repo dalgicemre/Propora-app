@@ -2,12 +2,13 @@ import { router } from 'expo-router';
 import { useMemo } from 'react';
 import { View } from 'react-native';
 
+import { AssistantPanel } from '@/components/assistant/AssistantPanel';
 import { LearnList } from '@/components/lists/LearnList';
 import { Button, Card, Icon, ListRow, Screen, Section, Text } from '@/components/ui';
 import { useAnalyses } from '@/data/hooks';
 import { countryName, flag } from '@/domain/reference';
 import { OPPORTUNITY_STATUSES, type OpportunityStatus } from '@/domain/types';
-import { MARKETS, marketsInCountry, PILOT_MARKET } from '@/features/listings/markets';
+import { MARKETS, marketsInCountry } from '@/features/listings/markets';
 import { hasLiveSource } from '@/features/listings/providers';
 import { useLocale } from '@/hooks/useLocale';
 import { useTranslation } from '@/i18n';
@@ -16,7 +17,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 
 export default function DiscoverScreen() {
   const { t } = useTranslation();
-  const { colors, spacing, radii } = useTheme();
+  const { colors, spacing } = useTheme();
   const locale = useLocale();
   const analyses = useAnalyses();
   const targets = useProfile((s) => s.targetCountries);
@@ -32,35 +33,7 @@ export default function DiscoverScreen() {
 
   return (
     <Screen title={t('discover.title')} subtitle={t('discover.subtitle')} testID="discover-screen">
-      <Section title={t('discover.findProperties')}>
-        <Card
-          onPress={() => router.push({ pathname: '/listings', params: { market: PILOT_MARKET.id } })}
-          accessibilityLabel={`${t('discover.searchTitle')}. ${t('discover.searchBody')}`}
-          testID="discover-search"
-        >
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-            <View
-              style={{
-                width: 40,
-                height: 40,
-                borderRadius: radii.md,
-                backgroundColor: colors.surfaceMuted,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Icon name="search" size={20} color={colors.accentText} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text variant="headline">{t('discover.searchTitle')}</Text>
-              <Text variant="footnote" color="textSecondary">
-                {t('discover.searchBody')}
-              </Text>
-            </View>
-            <Icon name="chevronRight" size={18} color={colors.textTertiary} />
-          </View>
-        </Card>
-      </Section>
+      <AssistantPanel />
 
       <Section title={t('discover.markets')}>
         <Card padded={false} style={{ paddingHorizontal: spacing.lg }}>

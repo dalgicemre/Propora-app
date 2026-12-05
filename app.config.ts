@@ -68,6 +68,14 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-apple-authentication',
     'expo-sharing',
     [
+      'expo-speech-recognition',
+      {
+        // Asked only when the user taps the microphone in Discover.
+        microphonePermission: `Allow ${brand.appName} to hear your property search when you tap the microphone.`,
+        speechRecognitionPermission: `Allow ${brand.appName} to turn your spoken property search into text.`,
+      },
+    ],
+    [
       '@sentry/react-native/expo',
       {
         organization: process.env.SENTRY_ORG,

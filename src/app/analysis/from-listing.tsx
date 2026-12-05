@@ -5,7 +5,10 @@
  * optionally, running costs and purchase costs. Those are tagged as the
  * user's estimates. The full analysis form stays one tap away.
  *
- * Params: id (the listing id).
+ * Params: id (the listing id). From the search assistant, optionally also
+ * rent (monthly), costs (annual), purchase and vacancy (fractions) and
+ * rentFrom ("estimate" when the rent is the median of comparable asking
+ * rents, "user" when it is the user's own figure). All stay editable.
  */
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -28,14 +31,39 @@ import { useSettings } from '@/stores/settings';
 import { useTheme } from '@/theme/ThemeProvider';
 
 export default function AnalyzeFromListingScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const listing = useListing(id);
+  const params = useLocalSearchParams<Readonly<Record<'id' | Prefill, string | undefined>>>();
+  const listing = useListing(params.id);
   if (listing.isLoading) return <Skeleton height={240} />;
   if (!listing.data) return <NotFoundView />;
-  return <FromListingForm listing={listing.data} />;
+  return <FromListingForm listing={listing.data} prefill={readPrefill(params)} />;
 }
 
-function FromListingForm({ listing }: { readonly listing: Listing }) {
+type Prefill = 'rent' | 'costs' | 'purchase' | 'vacancy' | 'rentFrom';
+
+interface PrefillValues {
+  readonly rent?: string;
+  readonly costs?: string;
+  readonly purchase?: string;
+  readonly vacancy?: string;
+  readonly rentFrom?: 'estimate' | 'user';
+}
+
+const DECIMAL = /^\d{1,12}(\.\d{1,6})?$/;
+
+/** Only plain non-negative decimals are taken from a link; anything else is ignored. */
+function readPrefill(p: Readonly<Record<Prefill, string | undefined>>): PrefillValues {
+  const num = (v: string | undefined) => (v && DECIMAL.test(v) ? v : undefined);
+  const fraction = (v: string | undefined) => (num(v) && Number(v) < 1 ? v : undefined);
+  return {
+    rent: num(p.rent),
+    costs: num(p.costs),
+    purchase: fraction(p.purchase),
+    vacancy: fraction(p.vacancy),
+    rentFrom: p.rentFrom === 'estimate' || p.rentFrom === 'user' ? p.rentFrom : undefined,
+  };
+}
+
+function FromListingForm({ listing, prefill }: { readonly listing: Listing; readonly prefill: PrefillValues }) {
   const { t } = useTranslation();
   const fmt = useFormat();
   const locale = useLocale();
@@ -43,18 +71,21 @@ function FromListingForm({ listing }: { readonly listing: Listing }) {
   const reportingCurrency = useSettings((s) => s.reportingCurrency);
   const fxRates = useSettings((s) => s.fxRates);
   const setDraft = useAnalysisDraft((s) => s.setDraft);
-  const [monthlyRent, setMonthlyRent] = useState<string | undefined>();
-  const [annualExpenses, setAnnualExpenses] = useState<string | undefined>();
-  const [purchaseCostRate, setPurchaseCostRate] = useState<string | undefined>();
+  const [monthlyRent, setMonthlyRent] = useState<string | undefined>(prefill.rent);
+  const [annualExpenses, setAnnualExpenses] = useState<string | undefined>(prefill.costs);
+  const [purchaseCostRate, setPurchaseCostRate] = useState<string | undefined>(prefill.purchase);
   const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
 
   const currency = listing.currency;
-  const draft = () =>
-    withEstimates(withUserFxRate(draftFromListing(listing, reportingCurrency), fxRates), {
+  const draft = () => {
+    const d = withEstimates(withUserFxRate(draftFromListing(listing, reportingCurrency), fxRates), {
       monthlyRent,
       annualExpenses,
       purchaseCostRate,
     });
+    // A vacancy the user set in the assistant replaces the default assumption and stays tagged as one.
+    return prefill.vacancy ? { ...d, vacancyRate: prefill.vacancy } : d;
+  };
 
   const calculate = () => {
     const d = draft();
@@ -135,6 +166,11 @@ function FromListingForm({ listing }: { readonly listing: Listing }) {
           error={validationMessage(t, errors.monthlyRent)}
           testID="from-listing-rent"
         />
+        {prefill.rentFrom && monthlyRent === prefill.rent ? (
+          <Text variant="caption" color="textSecondary" testID="from-listing-rent-origin">
+            {prefill.rentFrom === 'estimate' ? t('listings.rentFromEstimate') : t('listings.rentFromAssumption')}
+          </Text>
+        ) : null}
         <NumberField
           label={t('listings.annualExpenses')}
           hint={t('listings.annualExpensesHint')}

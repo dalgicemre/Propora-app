@@ -86,6 +86,11 @@ export const ICONS = {
   bed: { ios: 'bed.double', android: 'bed', web: 'bed' },
   area: { ios: 'square.dashed', android: 'square_foot', web: 'square_foot' },
   location: { ios: 'mappin.and.ellipse', android: 'location_on', web: 'location_on' },
+  mic: { ios: 'mic.fill', android: 'mic', web: 'mic' },
+  micOff: { ios: 'mic.slash', android: 'mic_off', web: 'mic_off' },
+  stop: { ios: 'stop.fill', android: 'stop', web: 'stop' },
+  send: { ios: 'paperplane.fill', android: 'send', web: 'send' },
+  metro: { ios: 'tram.fill', android: 'subway', web: 'subway' },
 } as const satisfies Record<string, SymbolName>;
 
 export type IconName = keyof typeof ICONS;
