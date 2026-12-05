@@ -7,7 +7,7 @@ PROPORA is one Expo app (iOS, Android, web) backed by Supabase. This document ex
 ```
 src/app/            Screens (Expo Router: every file is a route)
 src/components/     Reusable UI: ui/ (design system), forms/, charts/, lists/, analysis/, common/
-src/features/       Feature logic used by screens (analysis drafts, property forms, reports, sample data, plan limits)
+src/features/       Feature logic used by screens (analysis drafts, property forms, listings search, reports, sample data, plan limits)
 src/data/           Data access: repositories, TanStack Query hooks, auth, subscriptions, guest → account sync
 src/domain/         Domain types and portfolio maths built on the finance engine
 src/lib/finance/    The finance engine (pure TypeScript, no React, no I/O)
@@ -45,6 +45,8 @@ Code only depends downwards. `lib/finance` imports nothing from the app, so it c
 
 **Sample data** (`src/features/sample`) is merged into query results in memory only. It is never written to any storage, every sample record is labelled, and edits to sample records are rejected. Sample exchange rates are never applied to the user's own data.
 
+**Listings** (`src/features/listings`) are properties for sale found in Discover. Providers are grouped by kind, `demo` or `live`, and a search runs in one kind only, so demo listings never appear among live results. Only a demo provider for Sofia exists today; a live provider must call a licensed source from an Edge Function ([DATA_PROVIDERS.md](DATA_PROVIDERS.md)). Filtering, currency conversion and the plain-language search parser are pure functions with tests. `toDraft.ts` turns a listing into an analysis draft with the price and area labelled "From listing" and the user's inputs labelled "Estimate"; the saved analysis keeps a `listingOrigin`.
+
 **History, not overwrites.** Valuations and transactions are append-only. The database has no update policy for them; a wrong entry is deleted and re-entered.
 
 ## Currencies
@@ -59,7 +61,7 @@ Each property and analysis keeps its own currency. Totals in the reporting curre
 
 ## Navigation
 
-Expo Router with typed routes. The root `_layout.tsx` sets up fonts, the theme, TanStack Query, auth, subscriptions and crash reporting, and declares the stack. `(tabs)/` holds Home, Discover, Analyze, Portfolio and Profile. Other screens (calculator, compare, saved, property, analysis, reports, rentals, notifications, settings, subscription, help, privacy, learn) are stack routes.
+Expo Router with typed routes. The root `_layout.tsx` sets up fonts, the theme, TanStack Query, auth, subscriptions and crash reporting, and declares the stack. `(tabs)/` holds Home, Discover, Analyze, Portfolio and Profile. Other screens (calculator, compare, saved, property, analysis, listings, reports, rentals, notifications, settings, subscription, help, privacy, learn) are stack routes.
 
 Onboarding is shown once. Every question is optional, and the calculator works before sign-up.
 
