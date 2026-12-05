@@ -16,16 +16,27 @@ import { D } from '@/lib/finance';
 import { MARKETS } from './markets';
 import { BEDROOM_OPTIONS, type BedroomOption, type ListingFilters } from './types';
 
-export type QueryFacet = 'market' | 'propertyType' | 'price' | 'currency' | 'bedrooms' | 'parking';
+export type QueryFacet = 'market' | 'propertyType' | 'price' | 'currency' | 'bedrooms' | 'parking' | 'purpose';
 
 export type InferredFilters = Partial<
-  Pick<ListingFilters, 'market' | 'propertyType' | 'currency' | 'minPrice' | 'maxPrice' | 'bedrooms' | 'parking'>
+  Pick<
+    ListingFilters,
+    'market' | 'propertyType' | 'currency' | 'minPrice' | 'maxPrice' | 'bedrooms' | 'parking' | 'purpose' | 'roomRequest'
+  >
 >;
 
 export interface ParsedListingQuery {
   readonly filters: InferredFilters;
   /** What was recognised, in display order. */
   readonly understood: readonly QueryFacet[];
+  /**
+   * A room count whose meaning depends on the convention ("2 odalı", "2-room"):
+   * two rooms in total, or two bedrooms. The search does not guess; the
+   * assistant asks.
+   */
+  readonly ambiguousRooms?: number;
+  /** A single price with no word saying whether it is the lowest or the highest. */
+  readonly bareAmount?: { readonly value: string; readonly currency?: string };
 }
 
 // --- Vocabulary ---------------------------------------------------------------
@@ -67,12 +78,17 @@ const MULTIPLIER_WORDS: Readonly<Record<string, number>> = {
   k: 1e3,
   thousand: 1e3,
   bin: 1e3,
+  bine: 1e3,
+  binin: 1e3,
+  binden: 1e3,
+  bini: 1e3,
   'хил': 1e3,
   'хиляди': 1e3,
   m: 1e6,
   mn: 1e6,
   million: 1e6,
   milyon: 1e6,
+  milyona: 1e6,
   'млн': 1e6,
 };
 
@@ -173,6 +189,72 @@ const NUMBER_WORDS: Readonly<Record<string, number>> = {
   'пет': 5,
 };
 
+/**
+ * Spoken numbers, so a voice transcript like "yüz elli bin" or "one hundred
+ * and fifty thousand" reads the same as "150 bin". Turkish words are listed
+ * with and without diacritics, because typed text often drops them.
+ */
+const TR_NUMBERS: Readonly<Record<string, number>> = {
+  bir: 1,
+  iki: 2,
+  'üç': 3,
+  uc: 3,
+  'dört': 4,
+  dort: 4,
+  'beş': 5,
+  bes: 5,
+  'altı': 6,
+  alti: 6,
+  yedi: 7,
+  sekiz: 8,
+  dokuz: 9,
+  on: 10,
+  yirmi: 20,
+  otuz: 30,
+  'kırk': 40,
+  kirk: 40,
+  elli: 50,
+  'altmış': 60,
+  altmis: 60,
+  'yetmiş': 70,
+  yetmis: 70,
+  seksen: 80,
+  doksan: 90,
+};
+const TR_HUNDRED = new Set(['yüz', 'yuz']);
+const EN_NUMBERS: Readonly<Record<string, number>> = {
+  one: 1,
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+  six: 6,
+  seven: 7,
+  eight: 8,
+  nine: 9,
+  ten: 10,
+  eleven: 11,
+  twelve: 12,
+  thirteen: 13,
+  fourteen: 14,
+  fifteen: 15,
+  sixteen: 16,
+  seventeen: 17,
+  eighteen: 18,
+  nineteen: 19,
+  twenty: 20,
+  thirty: 30,
+  forty: 40,
+  fifty: 50,
+  sixty: 60,
+  seventy: 70,
+  eighty: 80,
+  ninety: 90,
+};
+const EN_HUNDRED = new Set(['hundred']);
+/** Words that join a Turkish room count: "iki artı bir" is "2+1". */
+const PLUS_WORDS = new Set(['artı', 'arti', '+', 'plus']);
+
 const PARKING_WORDS = new Set([
   'parking',
   'garage',
@@ -192,6 +274,73 @@ const PARKING_NEGATIVE_SUFFIXES = ['sız', 'siz', 'suz', 'süz'];
 const PARKING_STEMS = ['otopark', 'garaj'];
 const NEGATION_BEFORE = new Set(['no', 'without', 'not', 'none', 'без', 'не']);
 const NEGATION_AFTER = new Set(['yok', 'istemiyorum', 'optional', 'unnecessary', 'not', 'gerekmez', 'не']);
+/** Said in the same sentence as parking, these make it a wish rather than a filter. */
+const PREFERENCE_WORDS = new Set([
+  'tercihen',
+  'tercih',
+  'tercihim',
+  'mümkünse',
+  'mumkunse',
+  'olursa',
+  'olsa',
+  'preferably',
+  'ideally',
+  'prefer',
+  'preferred',
+  'nice',
+  'bonus',
+  'plus',
+  'possible',
+  'желателно',
+]);
+/** Said in the same sentence as parking, these make it a filter. */
+const REQUIREMENT_WORDS = new Set([
+  'şart',
+  'sart',
+  'şarttır',
+  'olmalı',
+  'olmali',
+  'zorunlu',
+  'gerekli',
+  'must',
+  'required',
+  'require',
+  'need',
+  'needs',
+  'essential',
+  'mandatory',
+  'only',
+  'задължително',
+]);
+/** "şart değil" (not required): parking stops being a filter. */
+const NOT_WORDS = new Set(['değil', 'degil', 'not']);
+
+const RENTAL_PURPOSE: readonly (readonly string[])[] = [
+  ['kiraya'],
+  ['kira', 'getirisi'],
+  ['kiralamak', 'için'],
+  ['rent', 'out'],
+  ['renting', 'out'],
+  ['let', 'out'],
+  ['buy-to-let'],
+  ['buy', 'to', 'let'],
+  ['rental', 'income'],
+  ['rental', 'investment'],
+  ['for', 'rental'],
+  ['под', 'наем'],
+];
+const OWN_USE_PURPOSE: readonly (readonly string[])[] = [
+  ['oturmak'],
+  ['kendim'],
+  ['yaşamak'],
+  ['yasamak'],
+  ['live', 'in'],
+  ['own', 'use'],
+  ['to', 'live'],
+  ['за', 'живеене'],
+];
+/** Room counts that mean different things in different countries. */
+const AMBIGUOUS_ROOM_WORDS = new Set(['oda', 'odalı', 'odali', 'odası', 'room', 'rooms', 'roomed']);
 
 const AREA_UNITS = new Set(['m2', 'm²', 'sqm', 'sq', 'кв', 'квм', 'кв.м', 'м2', 'м²', 'metrekare', 'square']);
 const NOT_MONEY_AFTER = new Set(['floor', 'kat', 'етаж', 'year', 'years', 'yıl', 'yil', 'година', 'години', 'г']);
@@ -200,7 +349,10 @@ const MAX_BEFORE = new Set(['under', 'below', 'max', 'maximum', 'budget', 'до'
 const MIN_BEFORE = new Set(['over', 'above', 'from', 'min', 'minimum', 'от', '>', 'starting']);
 const MAX_AFTER = new Set(['altında', 'altinda', 'kadar', 'max', 'altı']);
 const MIN_AFTER = new Set(['üstü', 'ustu', 'üzeri', 'uzeri', 'üzerinde', 'üstünde', '+']);
-const RANGE_SEPARATORS = new Set(['-', 'to', 've', 'ile', 'до', '/']);
+const LIMIT_WORDS = new Set(['sınır', 'sınırı', 'siniri', 'sinir', 'limit', 'limiti', 'bound', 'end']);
+const UPPER_WORDS = new Set(['üst', 'ust', 'upper', 'top', 'high', 'higher']);
+const LOWER_WORDS = new Set(['alt', 'lower', 'bottom', 'low']);
+const RANGE_SEPARATORS = new Set(['-', 'to', 've', 'ile', 'ila', 'до', '/']);
 const LIST_SEPARATORS = new Set(['or', 'and', '-', 'to', '/', 'veya', 'ya', 'da', 'ile', 'или', 'и', 'до']);
 const AT_LEAST_BEFORE = [['at', 'least'], ['en', 'az'], ['minimum'], ['min'], ['поне']];
 
@@ -240,7 +392,7 @@ function tokenize(text: string): Token[] {
     .map((w) => w.split(/['’]/)[0] ?? '')
     .filter((w) => w !== '');
   const tokens: Token[] = [];
-  for (const w of words) {
+  for (const w of joinSpokenNumbers(joinPlusCounts(words))) {
     // "2+1" (Turkish flat sizes) stays a word; it is read as bedrooms.
     if (/^\d\+\d$/.test(w)) {
       tokens.push({ kind: 'word', text: w });
@@ -285,6 +437,91 @@ function tokenize(text: string): Token[] {
   return merged;
 }
 
+function singleNumber(w: string | undefined): number | undefined {
+  if (w === undefined) return undefined;
+  if (/^\d$/.test(w)) return Number(w);
+  return TR_NUMBERS[w] ?? EN_NUMBERS[w];
+}
+
+/** "bir artı bir", "2 + 1", "two plus one" → "1+1", "2+1". */
+function joinPlusCounts(words: readonly string[]): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < words.length; i++) {
+    const a = singleNumber(words[i]);
+    const b = singleNumber(words[i + 2]);
+    if (a !== undefined && b !== undefined && PLUS_WORDS.has(words[i + 1] ?? '') && a <= 9 && b <= 2) {
+      out.push(`${a}+${b}`);
+      i += 2;
+      continue;
+    }
+    out.push(words[i] ?? '');
+  }
+  return out;
+}
+
+type NumberLanguage = 'tr' | 'en';
+
+function numberWord(w: string | undefined): { lang: NumberLanguage; value?: number; hundred?: boolean } | undefined {
+  if (w === undefined) return undefined;
+  if (TR_HUNDRED.has(w)) return { lang: 'tr', hundred: true };
+  if (EN_HUNDRED.has(w)) return { lang: 'en', hundred: true };
+  if (w in TR_NUMBERS) return { lang: 'tr', value: TR_NUMBERS[w] };
+  if (w in EN_NUMBERS) return { lang: 'en', value: EN_NUMBERS[w] };
+  return undefined;
+}
+
+/**
+ * Turns runs of number words into digits: "yüz elli" → "150", "one hundred
+ * and fifty" → "150". A lone small number word ("bir daire", "the second
+ * one") is left alone unless a multiplier follows ("bir milyon"), because it
+ * is usually not an amount. Multipliers ("bin", "thousand") stay words, so
+ * the price reader handles "150 bin" and "yüz elli bin" the same way.
+ */
+function joinSpokenNumbers(words: readonly string[]): string[] {
+  const out: string[] = [];
+  let i = 0;
+  while (i < words.length) {
+    const first = numberWord(words[i]) ?? (words[i] === 'a' && EN_HUNDRED.has(words[i + 1] ?? '') ? { lang: 'en' as const } : undefined);
+    if (!first) {
+      out.push(words[i] ?? '');
+      i++;
+      continue;
+    }
+    let j = i;
+    let current = 0;
+    let hasHundred = false;
+    while (j < words.length) {
+      const w = words[j];
+      if (w === 'a' && j === i) {
+        j++;
+        continue;
+      }
+      // "one hundred and fifty"
+      if (w === 'and' && hasHundred && numberWord(words[j + 1])?.lang === 'en') {
+        j++;
+        continue;
+      }
+      const n = numberWord(w);
+      if (!n || n.lang !== first.lang) break;
+      if (n.hundred) {
+        current = (current || 1) * 100;
+        hasHundred = true;
+      } else current += n.value ?? 0;
+      j++;
+    }
+    const count = j - i;
+    const next = words[j];
+    if (count >= 2 || hasHundred || (next !== undefined && next in MULTIPLIER_WORDS && next !== 'm')) {
+      out.push(String(current));
+      i = j;
+      continue;
+    }
+    out.push(words[i] ?? '');
+    i++;
+  }
+  return out;
+}
+
 const wordAt = (tokens: readonly Token[], i: number): string | undefined => {
   const t = tokens[i];
   return t?.kind === 'word' ? t.text : undefined;
@@ -294,7 +531,7 @@ function numberWordValue(tokens: readonly Token[], i: number): number | undefine
   const t = tokens[i];
   if (!t) return undefined;
   if (t.kind === 'num') return t.mult || !/^\d{1,2}$/.test(t.value) ? undefined : Number(t.value);
-  return NUMBER_WORDS[t.text];
+  return NUMBER_WORDS[t.text] ?? (t.text in TR_NUMBERS && t.text !== 'on' ? TR_NUMBERS[t.text] : undefined);
 }
 
 function bedroomOptionsFrom(n: number, atLeast: boolean): BedroomOption[] {
@@ -315,6 +552,8 @@ export function parseListingQuery(text: string): ParsedListingQuery {
     -readonly [K in keyof InferredFilters]: InferredFilters[K];
   } = {};
   const bedrooms = new Set<BedroomOption>();
+  const plusWords: string[] = [];
+  const bgWords: string[] = [];
 
   for (let i = 0; i < tokens.length; i++) {
     const w = wordAt(tokens, i);
@@ -334,21 +573,33 @@ export function parseListingQuery(text: string): ParsedListingQuery {
     const bgRooms = BG_ROOM_WORDS[w];
     if (bgRooms !== undefined) {
       filters.propertyType ??= 'apartment';
+      bgWords.push(w);
       for (const o of bedroomOptionsFrom(bgRooms, false)) bedrooms.add(o);
     }
 
     // Turkish "2+1": two bedrooms and a living room.
     const plusOne = /^(\d)\+\d$/.exec(w);
-    if (plusOne) for (const o of bedroomOptionsFrom(Number(plusOne[1]), false)) bedrooms.add(o);
+    if (plusOne) {
+      plusWords.push(w);
+      for (const o of bedroomOptionsFrom(Number(plusOne[1]), false)) bedrooms.add(o);
+    }
 
     if (BEDROOM_WORDS.has(w)) readBedroomList(tokens, i, used, bedrooms);
-
-    if (isParkingWord(w) && !parkingNegated(tokens, i, w)) filters.parking = 'required';
   }
 
   if (bedrooms.size) filters.bedrooms = BEDROOM_OPTIONS.filter((o) => bedrooms.has(o));
+  if (plusWords.length) filters.roomRequest = { text: roomPhrase(tokens, plusWords), convention: 'tr_plus' };
+  else if (bgWords.length) filters.roomRequest = { text: bgWords.join(', '), convention: 'bg_rooms' };
 
-  readPrices(tokens, used, filters);
+  const ambiguousRooms = bedrooms.size ? undefined : readAmbiguousRooms(tokens, used);
+
+  const parking = readParking(text);
+  if (parking) filters.parking = parking;
+
+  const purpose = readPurpose(tokens);
+  if (purpose) filters.purpose = purpose;
+
+  const bareAmount = readPrices(tokens, used, filters);
 
   const understood: QueryFacet[] = [];
   if (filters.market) understood.push('market');
@@ -357,7 +608,67 @@ export function parseListingQuery(text: string): ParsedListingQuery {
   else if (filters.currency) understood.push('currency');
   if (filters.bedrooms) understood.push('bedrooms');
   if (filters.parking) understood.push('parking');
-  return { filters, understood };
+  if (filters.purpose) understood.push('purpose');
+  return { filters, understood, ambiguousRooms, bareAmount };
+}
+
+/** The user's room words as they said them: "1+1 veya 2+1". */
+function roomPhrase(tokens: readonly Token[], plusWords: readonly string[]): string {
+  const words = tokens.map((t) => (t.kind === 'word' ? t.text : t.raw));
+  const first = words.indexOf(plusWords[0] ?? '');
+  const last = words.lastIndexOf(plusWords[plusWords.length - 1] ?? '');
+  return first >= 0 && last >= first && last - first <= 6 ? words.slice(first, last + 1).join(' ') : plusWords.join(', ');
+}
+
+/** "2 odalı", "iki oda", "2-room", "two rooms": a count whose convention is unclear. */
+function readAmbiguousRooms(tokens: readonly Token[], used: ReadonlySet<number>): number | undefined {
+  for (let i = 0; i < tokens.length; i++) {
+    const w = wordAt(tokens, i);
+    if (!w || !AMBIGUOUS_ROOM_WORDS.has(w)) continue;
+    const j = wordAt(tokens, i - 1) === '-' ? i - 2 : i - 1;
+    if (used.has(j)) continue;
+    const n = numberWordValue(tokens, j);
+    if (n !== undefined && n >= 1 && n <= 6) return n;
+  }
+  return undefined;
+}
+
+function sentences(text: string): string[] {
+  return text.split(/[!?;\n]+|\.(?=\s|$)/).filter((x) => x.trim() !== '');
+}
+
+/**
+ * Parking, read sentence by sentence: "Otopark şart" or a plain "with
+ * parking" is a requirement; "Otopark olursa iyi olur" or "parking would be
+ * nice" is a preference; "no parking needed" or "şart değil" is no condition.
+ */
+function readParking(text: string): ListingFilters['parking'] | undefined {
+  let result: ListingFilters['parking'] | undefined;
+  for (const sentence of sentences(text)) {
+    const tokens = tokenize(sentence);
+    const words = tokens.map((t) => (t.kind === 'word' ? t.text : ''));
+    const at = words.findIndex((w) => isParkingWord(w));
+    if (at === -1) continue;
+    const w = words[at] ?? '';
+    const preferred = words.some((x) => PREFERENCE_WORDS.has(x)) || precededByPhrase(words, ['iyi', 'olur']) || precededByPhrase(words, ['if', 'possible']);
+    const requirementAt = words.findIndex((x) => REQUIREMENT_WORDS.has(x));
+    const notRequired = requirementAt !== -1 && NOT_WORDS.has(words[requirementAt + 1] ?? '');
+    if (parkingNegated(tokens, at, w) || notRequired) result = preferred ? 'preferred' : 'any';
+    else if (preferred && requirementAt === -1) result = 'preferred';
+    else result = 'required';
+  }
+  return result;
+}
+
+function precededByPhrase(words: readonly string[], phrase: readonly string[]): boolean {
+  return words.some((_, i) => phrase.every((p, k) => words[i + k] === p));
+}
+
+function readPurpose(tokens: readonly Token[]): ListingFilters['purpose'] | undefined {
+  const words = tokens.map((t) => (t.kind === 'word' ? t.text : ''));
+  if (RENTAL_PURPOSE.some((p) => precededByPhrase(words, p))) return 'rental';
+  if (OWN_USE_PURPOSE.some((p) => precededByPhrase(words, p))) return 'own_use';
+  return undefined;
 }
 
 function isParkingWord(w: string): boolean {
@@ -436,7 +747,7 @@ function readPrices(
   tokens: readonly Token[],
   used: ReadonlySet<number>,
   filters: { minPrice?: string; maxPrice?: string; currency?: string },
-): void {
+): ParsedListingQuery['bareAmount'] {
   const amounts: Amount[] = [];
   for (let i = 0; i < tokens.length; i++) {
     const t = tokens[i];
@@ -467,7 +778,7 @@ function readPrices(
   if (!amounts.length) {
     const currency = tokens.map((_, i) => currencyAt(tokens, i)).find(Boolean);
     if (currency) filters.currency = currency;
-    return;
+    return undefined;
   }
 
   const isGap = (from: number, to: number): { ok: boolean; between: boolean } => {
@@ -500,6 +811,14 @@ function readPrices(
       if (precededBy(tokens, k + 1, ['en', 'fazla']) || precededBy(tokens, k + 1, ['at', 'most'])) return 'max';
       if (MIN_BEFORE.has(w) || precededBy(tokens, k + 1, ['more', 'than']) || precededBy(tokens, k + 1, ['at', 'least'])) return 'min';
       if (w === 'price' || w === 'fiyat' || w === 'цена' || w === 'between' || w === 'arasında') return 'price';
+      // "üst sınırı", "upper limit", "tavan": the highest price; "alt sınırı", "lower limit", "taban": the lowest.
+      if (LIMIT_WORDS.has(w)) {
+        const before = wordAt(tokens, k - 1);
+        if (before && UPPER_WORDS.has(before)) return 'max';
+        if (before && LOWER_WORDS.has(before)) return 'min';
+      }
+      if (w === 'tavan') return 'max';
+      if (w === 'taban') return 'min';
     }
     if (a.plus) return 'min';
     for (let k = a.index + 1; k <= a.index + 3 && k < tokens.length; k++) {
@@ -523,6 +842,7 @@ function readPrices(
     return false;
   };
 
+  let bare: ParsedListingQuery['bareAmount'];
   for (let n = 0; n < amounts.length; n++) {
     const a = amounts[n];
     if (!a) continue;
@@ -542,6 +862,7 @@ function readPrices(
     }
     const context = priceContext(a);
     if (!a.marked && !context) continue;
+    if (!context && amounts.length === 1) bare = { value: a.value, currency: a.currency };
     if (context === 'min') filters.minPrice ??= a.value;
     else filters.maxPrice ??= a.value;
     filters.currency ??= a.currency;
@@ -550,4 +871,5 @@ function readPrices(
     const currency = tokens.map((_, i) => currencyAt(tokens, i)).find(Boolean);
     if (currency) filters.currency = currency;
   }
+  return bare;
 }

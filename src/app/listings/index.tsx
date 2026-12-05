@@ -134,7 +134,9 @@ function ListingSearch() {
         case 'bedrooms':
           return `${t('listings.bedrooms')}: ${(f.bedrooms ?? []).map((b) => t(`listings.bedroomOption.${b}`)).join(', ')}`;
         case 'parking':
-          return `${t('listings.parking')}: ${t('listings.parkingRequired')}`;
+          return t(`assistant.chip.parking.${f.parking ?? 'required'}`);
+        case 'purpose':
+          return f.purpose ? t(`assistant.chip.purpose.${f.purpose}`) : '';
       }
     });
 
@@ -282,12 +284,13 @@ function ListingSearch() {
           onChange={(parking) => set({ parking })}
           options={[
             { value: 'any', label: t('listings.parkingAny') },
+            { value: 'preferred', label: t('listings.parkingPreferred') },
             { value: 'required', label: t('listings.parkingRequired') },
           ]}
         />
-        {filters.parking === 'required' ? (
+        {filters.parking !== 'any' ? (
           <Text variant="caption" color="textTertiary">
-            {t('listings.parkingRequiredHint')}
+            {filters.parking === 'required' ? t('listings.parkingRequiredHint') : t('listings.parkingPreferredHint')}
           </Text>
         ) : null}
         <SelectField

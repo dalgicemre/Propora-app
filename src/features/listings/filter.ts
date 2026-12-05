@@ -5,6 +5,11 @@
  * Rules that protect the user from a wrong match:
  * - Parking "required" keeps only listings that state a garage or parking
  *   space. A listing that does not mention parking is left out.
+ * - Parking "preferred" keeps every match and ranks them: confirmed parking
+ *   first, then listings that do not say, then listings that say there is none.
+ * - "Near the metro" ranks by straight-line distance to the nearest station,
+ *   in bands (500 m, 1 km, 2 km), so parking and price still count within a
+ *   band. Listings without a stated location come last, never guessed.
  * - With a bedroom filter, a listing that does not state its bedrooms is left out.
  * - Prices in another currency are converted with the user's own exchange
  *   rates. Without a rate the listing is left out and the missing pair is
@@ -12,11 +17,22 @@
  */
 import { D, fxRateBetween, type Decimal, type FxRate } from '@/lib/finance';
 
+import { metroBand, nearestMetro } from './metro/distance';
 import type { BedroomOption, Listing, ListingFilters, ListingSearchResult } from './types';
 
 export function hasConfirmedParking(l: Listing): boolean {
   return l.parking === 'garage' || l.parking === 'parking_space';
 }
+
+/** Confirmed, stated as none, or not stated: three different answers, never merged. */
+export type ParkingStatus = 'confirmed' | 'none' | 'unknown';
+
+export function parkingStatus(l: Listing): ParkingStatus {
+  if (hasConfirmedParking(l)) return 'confirmed';
+  return l.parking === 'none' ? 'none' : 'unknown';
+}
+
+const PARKING_RANK: Readonly<Record<ParkingStatus, number>> = { confirmed: 0, unknown: 1, none: 2 };
 
 function matchesBedrooms(l: Listing, options: readonly BedroomOption[]): boolean {
   if (options.length === 0) return true;
@@ -73,7 +89,7 @@ export function filterListings(
   }
 
   const byPrice = (a: (typeof priced)[number], b: (typeof priced)[number]) => a.price.comparedTo(b.price);
-  const sorted = [...priced].sort((a, b) => {
+  const baseOrder = (a: (typeof priced)[number], b: (typeof priced)[number]): number => {
     switch (filters.sort) {
       case 'price_desc':
         return -byPrice(a, b);
@@ -88,6 +104,28 @@ export function filterListings(
       default:
         return byPrice(a, b);
     }
+  };
+  const parkingFirst = filters.parking === 'preferred';
+  const byMetro = filters.sort === 'metro_distance';
+  const metro = new Map(byMetro ? priced.map((p) => [p.listing.id, nearestMetro(p.listing)] as const) : []);
+  const sorted = [...priced].sort((a, b) => {
+    if (byMetro) {
+      const da = metro.get(a.listing.id);
+      const db = metro.get(b.listing.id);
+      const band = metroBand(da) - metroBand(db);
+      if (band) return band;
+      if (parkingFirst) {
+        const p = PARKING_RANK[parkingStatus(a.listing)] - PARKING_RANK[parkingStatus(b.listing)];
+        if (p) return p;
+      }
+      if (da && db && da.meters !== db.meters) return da.meters - db.meters;
+      return byPrice(a, b);
+    }
+    if (parkingFirst) {
+      const p = PARKING_RANK[parkingStatus(a.listing)] - PARKING_RANK[parkingStatus(b.listing)];
+      if (p) return p;
+    }
+    return baseOrder(a, b);
   });
 
   return { items: sorted.map((p) => p.listing), missingRates: [...missing].sort() };

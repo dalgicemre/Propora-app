@@ -3,19 +3,22 @@
  * runs in one mode only, so made-up demo listings can never appear among
  * real properties for sale.
  *
- * No live source is connected yet. A live provider must use a source that
- * allows its listings to be shown inside the app (a licensed feed or partner
- * API, never scraping) and must call it from a Supabase Edge Function so the
- * API key stays on the server. See docs/DATA_PROVIDERS.md.
+ * The live provider reads a licensed agency feed through the `listings-feed`
+ * Supabase Edge Function, so the feed's address and credentials stay on the
+ * server. It is switched on with EXPO_PUBLIC_LIVE_LISTINGS=on once the feed
+ * agreement is signed and the function's secrets are set; until then live
+ * mode says that no source is connected. See docs/DATA_PROVIDERS.md.
  */
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
+import { isSupabaseConfigured, supabase } from '@/data/supabase';
 import { useSettings } from '@/stores/settings';
 
 import { SOFIA_DEMO_LISTINGS, DEMO_SOURCE } from './demo/sofia';
+import { SOFIA_DEMO_RENTALS } from './demo/sofiaRentals';
 import { filterListings } from './filter';
-import type { Listing, ListingFilters, ListingSearchResult, ListingSource, ListingSourceKind } from './types';
+import type { Listing, ListingFilters, ListingSearchResult, ListingSource, ListingSourceKind, RentalListing } from './types';
 
 export interface ListingsProvider {
   readonly source: ListingSource;
@@ -28,6 +31,8 @@ export interface ListingsProvider {
    */
   search(market: string): Promise<readonly Listing[]>;
   get(id: string): Promise<Listing | undefined>;
+  /** Flats for rent in the market: the evidence for rent estimates. */
+  rentals(market: string): Promise<readonly RentalListing[]>;
 }
 
 const demoSofia: ListingsProvider = {
@@ -35,12 +40,63 @@ const demoSofia: ListingsProvider = {
   markets: ['sofia'],
   search: async (market) => SOFIA_DEMO_LISTINGS.filter((l) => l.market === market),
   get: async (id) => SOFIA_DEMO_LISTINGS.find((l) => l.id === id),
+  rentals: async (market) => SOFIA_DEMO_RENTALS.filter((r) => r.market === market),
 };
+
+/** Why live listings could not be loaded; shown to the user in plain words. */
+export class LiveSourceError extends Error {
+  constructor(readonly code: 'not_configured' | 'unavailable' | 'invalid_response') {
+    super(code);
+  }
+}
+
+interface FeedResponse {
+  readonly listings?: readonly Listing[];
+  readonly rentals?: readonly RentalListing[];
+  readonly error?: string;
+}
+
+/** Keeps only entries that carry what every live listing must have: a link, a price and when it was read. */
+function isLiveListing(l: Listing | RentalListing): boolean {
+  return l.source?.kind === 'live' && typeof l.url === 'string' && /^https:\/\//.test(l.url) && typeof l.retrievedAt === 'string';
+}
+
+const feedCache = new Map<string, Promise<FeedResponse>>();
+
+async function readFeed(market: string): Promise<FeedResponse> {
+  if (!supabase) throw new LiveSourceError('not_configured');
+  const cached = feedCache.get(market);
+  if (cached) return cached;
+  const request = supabase.functions
+    .invoke<FeedResponse>('listings-feed', { body: { market } })
+    .then(({ data, error }) => {
+      if (error || !data) throw new LiveSourceError(data?.error === 'not_configured' ? 'not_configured' : 'unavailable');
+      if (!Array.isArray(data.listings)) throw new LiveSourceError('invalid_response');
+      return data;
+    })
+    .finally(() => setTimeout(() => feedCache.delete(market), 60_000));
+  feedCache.set(market, request);
+  return request;
+}
+
+/** The licensed agency feed for Sofia, read on the server by the listings-feed Edge Function. */
+const liveSofiaFeed: ListingsProvider = {
+  source: { id: 'feed', name: 'Agency feed', kind: 'live' },
+  markets: ['sofia'],
+  search: async (market) => ((await readFeed(market)).listings ?? []).filter(isLiveListing),
+  get: async (id) => {
+    const listings = (await readFeed('sofia')).listings ?? [];
+    return listings.filter(isLiveListing).find((l) => l.id === id);
+  },
+  rentals: async (market) => ((await readFeed(market)).rentals ?? []).filter(isLiveListing),
+};
+
+export const LIVE_LISTINGS_ENABLED = isSupabaseConfigured && process.env.EXPO_PUBLIC_LIVE_LISTINGS === 'on';
 
 const PROVIDERS: Readonly<Record<ListingSourceKind, readonly ListingsProvider[]>> = {
   demo: [demoSofia],
-  // Add licensed live sources here once an agreement is in place.
-  live: [],
+  // Licensed live sources only (see docs/DATA_PROVIDERS.md).
+  live: LIVE_LISTINGS_ENABLED ? [liveSofiaFeed] : [],
 };
 
 export function providersFor(mode: ListingSourceKind, market?: string): readonly ListingsProvider[] {
@@ -68,22 +124,45 @@ export async function getListing(id: string): Promise<Listing | undefined> {
   return undefined;
 }
 
+export async function searchRentals(mode: ListingSourceKind, market: string): Promise<readonly RentalListing[]> {
+  const lists = await Promise.all(providersFor(mode, market).map((p) => p.rentals(market)));
+  // Demo rents are never evidence for a live listing, and the other way round.
+  return lists.flat().filter((r) => r.source.kind === mode);
+}
+
 export interface ListingSearch extends ListingSearchResult {
   readonly isLoading: boolean;
   readonly isError: boolean;
+  readonly error: unknown;
   /** Number of listings in the market before filters. */
   readonly total: number;
+  /** Every listing of the market before filters. */
+  readonly all: readonly Listing[];
   readonly refetch: () => void;
 }
 
-export function useListingSearch(mode: ListingSourceKind, filters: ListingFilters): ListingSearch {
-  const rates = useSettings((s) => s.fxRates);
-  // Fetch by market; filters are applied below, so changing a filter needs no new request.
-  const query = useQuery({
-    queryKey: ['listings', mode, filters.market],
-    queryFn: () => searchListings(mode, filters.market),
+/** All listings of a market in one mode. Fetched by market, so changing a filter needs no new request. */
+export function useMarketListings(mode: ListingSourceKind, market: string) {
+  return useQuery({
+    queryKey: ['listings', mode, market],
+    queryFn: () => searchListings(mode, market),
     staleTime: 5 * 60_000,
   });
+}
+
+export function useMarketRentals(mode: ListingSourceKind, market: string) {
+  return useQuery({
+    queryKey: ['rentals', mode, market],
+    queryFn: () => searchRentals(mode, market),
+    staleTime: 5 * 60_000,
+  });
+}
+
+const NO_LISTINGS: readonly Listing[] = [];
+
+export function useListingSearch(mode: ListingSourceKind, filters: ListingFilters): ListingSearch {
+  const rates = useSettings((s) => s.fxRates);
+  const query = useMarketListings(mode, filters.market);
   const result = useMemo(
     () => (query.data ? filterListings(query.data, filters, rates) : { items: [], missingRates: [] }),
     [query.data, filters, rates],
@@ -91,8 +170,10 @@ export function useListingSearch(mode: ListingSourceKind, filters: ListingFilter
   return {
     ...result,
     total: query.data?.length ?? 0,
+    all: query.data ?? NO_LISTINGS,
     isLoading: query.isLoading,
     isError: query.isError,
+    error: query.error,
     refetch: () => void query.refetch(),
   };
 }

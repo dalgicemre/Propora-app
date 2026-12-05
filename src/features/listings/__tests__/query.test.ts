@@ -70,9 +70,10 @@ describe('plain-language listing search', () => {
   it('reads parking only when it is wanted', () => {
     expect(parseListingQuery('with garage').filters.parking).toBe('required');
     expect(parseListingQuery('parking space').filters.parking).toBe('required');
-    expect(parseListingQuery('no parking needed').filters.parking).toBeUndefined();
-    expect(parseListingQuery('without parking').filters.parking).toBeUndefined();
-    expect(parseListingQuery('otoparksız daire').filters.parking).toBeUndefined();
+    // Saying parking is not needed clears a parking condition; it never becomes a filter.
+    for (const q of ['no parking needed', 'without parking', 'otoparksız daire']) {
+      expect([undefined, 'any']).toContain(parseListingQuery(q).filters.parking);
+    }
   });
 
   it('reads Turkish searches', () => {
@@ -84,6 +85,8 @@ describe('plain-language listing search', () => {
       minPrice: '100000',
       maxPrice: '150000',
       bedrooms: ['2'],
+      // The user's own words for the size are kept next to the bedroom count they mean.
+      roomRequest: { text: '2+1', convention: 'tr_plus' },
       parking: 'required',
     });
     expect(parseListingQuery('150 bin euro altında iki yatak odalı ev').filters).toEqual({
@@ -102,6 +105,7 @@ describe('plain-language listing search', () => {
       currency: 'EUR',
       maxPrice: '150000',
       bedrooms: ['1'],
+      roomRequest: { text: 'двустаен', convention: 'bg_rooms' },
       parking: 'required',
     });
     expect(parseListingQuery('тристаен от 100 000 до 150 000 евро').filters).toMatchObject({
@@ -109,7 +113,7 @@ describe('plain-language listing search', () => {
       maxPrice: '150000',
       bedrooms: ['2'],
     });
-    expect(parseListingQuery('апартамент без паркинг').filters.parking).toBeUndefined();
+    expect([undefined, 'any']).toContain(parseListingQuery('апартамент без паркинг').filters.parking);
   });
 
   it('returns nothing it did not recognise', () => {
