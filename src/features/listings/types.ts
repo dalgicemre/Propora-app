@@ -5,7 +5,11 @@
  */
 import type { DecimalString, IsoDate, IsoDateTime, PropertyType } from '@/domain/types';
 
-/** Demo sources hold made-up listings for testing; live sources hold real properties for sale. */
+/**
+ * Live sources are read from the source when the user searches. Every other
+ * listing is `demo`: made-up test listings, or a fixed example copy of real
+ * listings (`fixedCopy`). The two kinds are never mixed in one search.
+ */
 export type ListingSourceKind = 'demo' | 'live';
 
 export interface ListingSource {
@@ -14,6 +18,12 @@ export interface ListingSource {
   readonly kind: ListingSourceKind;
   /** Home page of the source, shown for attribution. */
   readonly website?: string;
+  /**
+   * Real listings copied once, on `copiedOn`, as an example selection. They
+   * are never updated: the price or availability at the source may have
+   * changed since, so every screen says so and links to the original.
+   */
+  readonly fixedCopy?: { readonly copiedOn: IsoDate };
 }
 
 /**
@@ -34,11 +44,23 @@ export interface ListingLocation {
   readonly precision: 'exact' | 'approximate';
 }
 
+/** What a photo shows, when the source says: shown on the photo, and a floor plan is never cropped. */
+export type PhotoKind = 'floor_plan' | 'exterior' | 'interior';
+
 export interface ListingPhoto {
+  /** A web address. Empty when `asset` holds a photo bundled with the app. */
   readonly uri: string;
+  /** A photo bundled with the app (the value of `require()`), used by the fixed example selection. */
+  readonly asset?: number;
   readonly width?: number;
   readonly height?: number;
+  readonly kind?: PhotoKind;
 }
+
+/** What the buyer pays the agency, as the source states it. Not stated is left out, never assumed. */
+export type BuyerCommission = 'none' | 'charged';
+
+export type Facing = 'north' | 'east' | 'south' | 'west';
 
 export interface Listing {
   /** Unique within PROPORA: `<sourceId>:<externalId>`. */
@@ -71,7 +93,14 @@ export interface Listing {
   readonly floor?: number;
   readonly totalFloors?: number;
   readonly buildingYear?: number;
+  /** The building or project as the source names it, e.g. "Lux Building 9". Homes in the same building can be compared floor by floor. */
+  readonly building?: string;
   readonly parking: ParkingInfo;
+  readonly buyerCommission?: BuyerCommission;
+  /** Which way the flat faces, or only its living room (`part`), as stated. */
+  readonly facing?: { readonly direction: Facing; readonly part?: 'living_room' };
+  /** A terrace that belongs to the flat, as stated. */
+  readonly terrace?: 'roof_terrace' | 'terrace';
   readonly location?: ListingLocation;
   readonly photos: readonly ListingPhoto[];
   readonly description?: string;

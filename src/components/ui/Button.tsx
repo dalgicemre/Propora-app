@@ -37,7 +37,7 @@ export function Button({
   const inactive = disabled || loading;
   const palette = {
     primary: { bg: colors.primary, fg: colors.onPrimary, border: colors.primary },
-    secondary: { bg: colors.surface, fg: colors.text, border: colors.borderStrong },
+    secondary: { bg: colors.surface, fg: colors.text, border: colors.outline },
     ghost: { bg: 'transparent', fg: colors.accentText, border: 'transparent' },
     destructive: { bg: colors.negativeSoft, fg: colors.negative, border: colors.negativeSoft },
   }[variant];
@@ -59,7 +59,7 @@ export function Button({
         {
           minHeight: height,
           paddingHorizontal: size === 'sm' ? spacing.md : spacing.xl,
-          borderRadius: radii.pill,
+          borderRadius: radii.sm,
           backgroundColor: palette.bg,
           borderWidth: 1,
           borderColor: palette.border,

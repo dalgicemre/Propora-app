@@ -11,7 +11,7 @@ import {
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, useRef, type PropsWithChildren } from 'react';
-import { Alert, View } from 'react-native';
+import { Alert, Platform, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { Button, Text } from '@/components/ui';
@@ -77,7 +77,7 @@ function AppNavigationTheme({ children }: PropsWithChildren) {
       ...base,
       colors: {
         ...base.colors,
-        primary: colors.accentText,
+        primary: colors.primary,
         background: colors.background,
         card: colors.background,
         text: colors.text,
@@ -96,9 +96,26 @@ function AppNavigationTheme({ children }: PropsWithChildren) {
   return (
     <NavigationThemeProvider value={theme}>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+      <WebFocusRing color={colors.focus} />
       {children}
     </NavigationThemeProvider>
   );
+}
+
+/**
+ * On the web, a visible focus ring on every control reached with the
+ * keyboard (not on mouse or touch), in the theme's focus colour.
+ */
+function WebFocusRing({ color }: { readonly color: string }) {
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    const style = document.createElement('style');
+    style.setAttribute('data-focus-ring', '');
+    style.textContent = `:focus-visible { outline: 3px solid ${color} !important; outline-offset: 2px; } :focus:not(:focus-visible) { outline: none; }`;
+    document.head.appendChild(style);
+    return () => style.remove();
+  }, [color]);
+  return null;
 }
 
 /** One-time services and reactions to sign-in, language and consent changes. */
@@ -141,7 +158,7 @@ function AppStack() {
       screenOptions={{
         headerBackButtonDisplayMode: 'minimal',
         headerShadowVisible: false,
-        headerTintColor: colors.accentText,
+        headerTintColor: colors.text,
         headerTitleStyle: { fontFamily: fontFamilies.semibold, color: colors.text },
         contentStyle: { backgroundColor: colors.background },
       }}

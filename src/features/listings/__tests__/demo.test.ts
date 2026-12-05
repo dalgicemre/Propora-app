@@ -1,5 +1,6 @@
 import { DEMO_SOURCE, SOFIA_DEMO_LISTINGS } from '../demo/sofia';
 import { DEMO_AGENCY_SOURCE, SOFIA_DEMO_AGENCY_LISTINGS } from '../demo/sofiaAgency';
+import { dedupeListings } from '../dedupe';
 import { getListing, providersFor, searchListings } from '../providers';
 
 describe('demo listings', () => {
@@ -28,17 +29,18 @@ describe('demo listings', () => {
     }
   });
 
-  it('are never returned by a live search', async () => {
+  it('are never returned by a live search, and no longer listed by the example search', async () => {
     expect(providersFor('live', 'sofia')).toEqual([]);
     expect(await searchListings('live', 'sofia')).toEqual([]);
     const demo = await searchListings('demo', 'sofia');
     expect(demo.every((l) => l.source.kind === 'demo')).toBe(true);
-    // 24 + 4 from the second agency, three of which are the same homes as listings already there.
-    expect(demo.length).toBe(SOFIA_DEMO_LISTINGS.length + 1);
+    expect(demo.some((l) => l.source === DEMO_SOURCE || l.source === DEMO_AGENCY_SOURCE)).toBe(false);
   });
 
-  it('show a home listed by both demo agencies once, at the lower price, naming the other source', async () => {
-    const demo = await searchListings('demo', 'sofia');
+  it('show a home listed by both demo agencies once, at the lower price, naming the other source', () => {
+    // 24 + 4 from the second agency, three of which are the same homes as listings already there.
+    const demo = dedupeListings([...SOFIA_DEMO_LISTINGS, ...SOFIA_DEMO_AGENCY_LISTINGS]);
+    expect(demo.length).toBe(SOFIA_DEMO_LISTINGS.length + 1);
     const druzhba = demo.filter((l) => l.neighborhood === 'Druzhba 1');
     expect(druzhba).toHaveLength(1);
     expect(druzhba[0]).toMatchObject({ id: 'demo-agency:agency-002', price: '146000', source: DEMO_AGENCY_SOURCE });
@@ -58,10 +60,9 @@ describe('demo listings', () => {
     }
   });
 
-  it('can be opened by id', async () => {
+  it('can still be opened by id, for listings saved or analysed before', async () => {
     expect((await getListing('demo:sofia-001'))?.neighborhood).toBe('Mladost 1');
-    // Opened as the search shows it, with the other agency's copy named.
-    expect((await getListing('demo:sofia-003'))?.alsoListedAt?.map((c) => c.source.name)).toEqual([DEMO_AGENCY_SOURCE.name]);
+    expect((await getListing('demo-agency:agency-101'))?.floor).toBe(2);
     expect(await getListing('demo:missing')).toBeUndefined();
     expect(await getListing('other:sofia-001')).toBeUndefined();
   });

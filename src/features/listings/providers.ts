@@ -1,7 +1,12 @@
 /**
  * Where listings come from. Demo and live sources are kept apart: a search
- * runs in one mode only, so made-up demo listings can never appear among
- * real properties for sale.
+ * runs in one mode only, so example listings can never appear among live
+ * properties for sale.
+ *
+ * Without a live source the app searches the fixed example selection: four
+ * real Sofia listings copied once from Bulgarian Properties, labelled on every
+ * screen as a fixed copy that is not a live search. The made-up demo listings
+ * stay readable by id, for listings saved or analysed before, and as test data.
  *
  * The live provider reads a licensed agency feed through the `listings-feed`
  * Supabase Edge Function, so the feed's address and credentials stay on the
@@ -18,6 +23,7 @@ import { useSettings } from '@/stores/settings';
 
 import { SOFIA_DEMO_LISTINGS, DEMO_SOURCE } from './demo/sofia';
 import { DEMO_AGENCY_SOURCE, SOFIA_DEMO_AGENCY_LISTINGS } from './demo/sofiaAgency';
+import { REFERENCE_SOURCE, SOFIA_REFERENCE_LISTINGS } from './demo/sofiaReference';
 import { SOFIA_DEMO_RENTALS } from './demo/sofiaRentals';
 import { dedupeListings } from './dedupe';
 import { filterListings } from './filter';
@@ -38,19 +44,32 @@ export interface ListingsProvider {
   rentals(market: string): Promise<readonly RentalListing[]>;
 }
 
+/** The fixed example selection: real listings copied once, never a live search. */
+const referenceSofia: ListingsProvider = {
+  source: REFERENCE_SOURCE,
+  markets: ['sofia'],
+  search: async (market) => SOFIA_REFERENCE_LISTINGS.filter((l) => l.market === market),
+  get: async (id) => SOFIA_REFERENCE_LISTINGS.find((l) => l.id === id),
+  rentals: async () => [],
+};
+
+/**
+ * Made-up listings and rents. Searches no longer list them; they are read by
+ * id (for listings saved or analysed before) and the made-up rents stay the
+ * labelled sample evidence for the example yield estimate.
+ */
 const demoSofia: ListingsProvider = {
   source: DEMO_SOURCE,
   markets: ['sofia'],
-  search: async (market) => SOFIA_DEMO_LISTINGS.filter((l) => l.market === market),
+  search: async () => [],
   get: async (id) => SOFIA_DEMO_LISTINGS.find((l) => l.id === id),
   rentals: async (market) => SOFIA_DEMO_RENTALS.filter((r) => r.market === market),
 };
 
-/** A second made-up agency, some of whose homes are also in the first: shows how one home listed twice is shown once. */
 const demoSofiaAgency: ListingsProvider = {
   source: DEMO_AGENCY_SOURCE,
   markets: ['sofia'],
-  search: async (market) => SOFIA_DEMO_AGENCY_LISTINGS.filter((l) => l.market === market),
+  search: async () => [],
   get: async (id) => SOFIA_DEMO_AGENCY_LISTINGS.find((l) => l.id === id),
   rentals: async () => [],
 };
@@ -122,7 +141,7 @@ const liveSofiaFeed: ListingsProvider = {
 export const LIVE_LISTINGS_ENABLED = isSupabaseConfigured && process.env.EXPO_PUBLIC_LIVE_LISTINGS === 'on';
 
 const PROVIDERS: Readonly<Record<ListingSourceKind, readonly ListingsProvider[]>> = {
-  demo: [demoSofia, demoSofiaAgency],
+  demo: [referenceSofia, demoSofia, demoSofiaAgency],
   // Licensed live sources only (see docs/DATA_PROVIDERS.md).
   live: LIVE_LISTINGS_ENABLED ? [liveSofiaFeed] : [],
 };

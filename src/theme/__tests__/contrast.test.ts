@@ -15,6 +15,9 @@ describe.each([
     ['secondary text on background', c.textSecondary, c.background],
     ['secondary text on surface', c.textSecondary, c.surface],
     ['tertiary text on surface', c.textTertiary, c.surface],
+    ['tertiary text on background', c.textTertiary, c.background],
+    ['tertiary text on muted surface', c.textTertiary, c.surfaceMuted],
+    ['accent text on muted surface', c.accentText, c.surfaceMuted],
     ['accent text on background', c.accentText, c.background],
     ['accent text on surface', c.accentText, c.surface],
     ['primary button label', c.onPrimary, c.primary],
@@ -28,6 +31,15 @@ describe.each([
     ['info on its badge', c.info, c.infoSoft],
   ])('%s', (_label, fg, bg) => {
     expect(contrastRatio(fg, bg)).toBeGreaterThanOrEqual(AA_TEXT);
+  });
+
+  it.each([
+    ['control outline on background', c.outline, c.background],
+    ['control outline on surface', c.outline, c.surface],
+    ['focus ring on background', c.focus, c.background],
+    ['focus ring on surface', c.focus, c.surface],
+  ])('%s clears 3:1', (_label, fg, bg) => {
+    expect(contrastRatio(fg, bg)).toBeGreaterThanOrEqual(AA_LARGE);
   });
 
   it('every chart series clears 3:1 against the surface', () => {

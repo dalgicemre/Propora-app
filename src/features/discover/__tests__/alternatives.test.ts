@@ -1,8 +1,10 @@
 import { suggestExpansion } from '@/features/discover/expansion';
 import { isSeen, seenIdsOf, unseenBatch } from '@/features/discover/seen';
 import { similarHomes } from '@/features/discover/similar';
+import { dedupeListings } from '@/features/listings/dedupe';
+import { SOFIA_DEMO_LISTINGS } from '@/features/listings/demo/sofia';
+import { SOFIA_DEMO_AGENCY_LISTINGS } from '@/features/listings/demo/sofiaAgency';
 import { filterListings } from '@/features/listings/filter';
-import { searchListings } from '@/features/listings/providers';
 import { defaultFilters } from '@/features/listings/store';
 import type { Listing, ListingFilters } from '@/features/listings/types';
 
@@ -17,12 +19,9 @@ const SEARCH: ListingFilters = {
   purpose: 'rental',
 };
 
-let all: readonly Listing[];
-let matches: readonly Listing[];
-beforeAll(async () => {
-  all = await searchListings('demo', 'sofia');
-  matches = filterListings(all, SEARCH, []).items;
-});
+/** The made-up listings of both demo agencies, as a search would show them. */
+const all: readonly Listing[] = dedupeListings([...SOFIA_DEMO_LISTINGS, ...SOFIA_DEMO_AGENCY_LISTINGS]);
+const matches: readonly Listing[] = filterListings(all, SEARCH, []).items;
 const byId = (id: string) => all.find((l) => l.id === id)!;
 
 describe('similar homes', () => {

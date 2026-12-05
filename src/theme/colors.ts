@@ -17,6 +17,10 @@ export interface ColorTokens {
   readonly surfaceMuted: string;
   readonly border: string;
   readonly borderStrong: string;
+  /** The edge of a control (search field, filter, secondary button): at least 3:1 against the page. */
+  readonly outline: string;
+  /** Keyboard focus ring: at least 3:1 against the page. */
+  readonly focus: string;
   readonly text: string;
   readonly textSecondary: string;
   readonly textTertiary: string;
@@ -47,18 +51,20 @@ export interface ColorTokens {
 }
 
 export const lightColors: ColorTokens = {
-  background: p.ivory,
+  background: p.paper,
   surface: '#FFFFFF',
-  surfaceMuted: '#EFEBE3',
-  border: '#E4DED3',
-  borderStrong: '#CFC7B8',
-  text: p.charcoal,
-  textSecondary: '#57534C',
-  textTertiary: '#6B665E',
-  accent: p.sage,
-  accentText: '#2E5E46',
-  primary: p.charcoal,
-  onPrimary: p.ivory,
+  surfaceMuted: '#EEEDE5',
+  border: '#E3E1D7',
+  borderStrong: p.rule,
+  outline: '#7D877F',
+  focus: '#B87425',
+  text: p.ink,
+  textSecondary: '#4A5B54',
+  textTertiary: '#5C6B64',
+  accent: p.terracotta,
+  accentText: p.terracotta,
+  primary: p.forest,
+  onPrimary: p.paper,
   positive: '#1F7354',
   positiveSoft: '#E2F1EA',
   negative: '#A8402F',
@@ -68,23 +74,25 @@ export const lightColors: ColorTokens = {
   info: '#2F5B8A',
   infoSoft: '#E1EAF4',
   chart: ['#A8781E', '#2F6FBF', '#14A07C', '#C4652C', '#7856D8', '#D0597F'],
-  overlay: 'rgba(30, 29, 27, 0.45)',
-  skeleton: '#E9E4DA',
+  overlay: 'rgba(21, 46, 42, 0.45)',
+  skeleton: '#E7E5DC',
 };
 
 export const darkColors: ColorTokens = {
-  background: p.midnight,
-  surface: '#111C2A',
-  surfaceMuted: '#182638',
-  border: '#1F2E42',
-  borderStrong: '#2C3F58',
-  text: p.ivory,
-  textSecondary: p.slate,
-  textTertiary: '#8391A6',
-  accent: p.sageLight,
-  accentText: p.sageLight,
-  primary: p.sageLight,
-  onPrimary: p.midnight,
+  background: '#0F1C18',
+  surface: '#16241F',
+  surfaceMuted: '#1D2E28',
+  border: '#26392F',
+  borderStrong: '#34493F',
+  outline: '#71877C',
+  focus: '#E3A24F',
+  text: '#F2EFE7',
+  textSecondary: '#B7C2BB',
+  textTertiary: '#93A39A',
+  accent: '#E0906C',
+  accentText: '#E0906C',
+  primary: '#A9D2BC',
+  onPrimary: '#0F1C18',
   positive: '#4FB58E',
   positiveSoft: '#123227',
   negative: '#E5806F',
@@ -95,5 +103,5 @@ export const darkColors: ColorTokens = {
   infoSoft: '#15263B',
   chart: ['#BE9244', '#4A86D8', '#1E9E7A', '#D0703A', '#8E78E8', '#D35F8A'],
   overlay: 'rgba(0, 0, 0, 0.6)',
-  skeleton: '#1A2738',
+  skeleton: '#1F302A',
 };

@@ -22,6 +22,16 @@ export interface BrandConfig {
   readonly legal: { readonly entityName: string; readonly copyrightHolder: string };
   readonly marketing: { readonly slogans: readonly string[] };
   readonly palette: {
+    /** Text in light mode: a deep forest green, almost black. */
+    readonly ink: string;
+    /** Primary actions in light mode. */
+    readonly forest: string;
+    /** The one accent: a muted terracotta, used sparingly (links, changed criteria, the focus of a comparison). */
+    readonly terracotta: string;
+    /** The warm off-white page. */
+    readonly paper: string;
+    /** Hairlines and dividers. */
+    readonly rule: string;
     readonly midnight: string;
     /** Text and primary actions in light mode: a warm, deep charcoal. */
     readonly charcoal: string;
