@@ -78,6 +78,7 @@ export default function AnalysisPreviewScreen() {
             city={draft.city}
             priceKind={draft.priceKind}
             unsaved
+            demoListing={draft.listingOrigin?.kind === 'demo'}
           />
         }
       />

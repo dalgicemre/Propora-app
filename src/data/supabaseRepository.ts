@@ -135,6 +135,7 @@ const toAnalysis = (r: Row): SavedAnalysis => ({
   provenance: (r.provenance as SavedAnalysis['provenance']) ?? {},
   status: normalizeOpportunityStatus(String(r.status)),
   notes: str(r.notes),
+  listingOrigin: (r.listing_origin as SavedAnalysis['listingOrigin']) ?? undefined,
   createdAt: String(r.created_at),
   updatedAt: String(r.updated_at),
 });
@@ -265,6 +266,7 @@ export function createSupabaseRepository(db: SupabaseClient): DataRepository {
         provenance: a.provenance,
         status: a.status,
         notes: a.notes ?? null,
+        listing_origin: a.listingOrigin ?? null,
       });
       return toAnalysis(check(await db.from('analyses').upsert(row).select().single()));
     },

@@ -30,6 +30,7 @@ export function AnalysisRow({ item, divider = true }: { readonly item: SavedAnal
 
   const location = [item.neighborhood, item.city].filter(Boolean).join(', ');
   const cash = summary ? t('analyze.cashFlowShort', { value: summary.cash }) : undefined;
+  const demoListing = item.listingOrigin?.kind === 'demo' ? t('listings.demoBadge') : undefined;
   return (
     <ListRow
       testID={`analysis-row-${item.id}`}
@@ -43,8 +44,8 @@ export function AnalysisRow({ item, divider = true }: { readonly item: SavedAnal
       subtitle={[t(`opportunityStatus.${item.status}`), location, summary ? `${t('metrics.netYield')} ${summary.net}` : undefined]
         .filter(Boolean)
         .join(' · ')}
-      footer={<RowFigure value={cash} negative={summary?.negative} sample={item.isDemo} />}
-      footerLabel={[cash, item.isDemo ? t('common.sample') : undefined].filter(Boolean).join(', ')}
+      footer={<RowFigure value={cash} negative={summary?.negative} sample={item.isDemo} badge={demoListing} />}
+      footerLabel={[cash, item.isDemo ? t('common.sample') : undefined, demoListing].filter(Boolean).join(', ')}
       onPress={() => router.push({ pathname: '/analysis/[id]', params: { id: item.id } })}
     />
   );

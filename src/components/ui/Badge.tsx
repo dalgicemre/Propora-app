@@ -35,9 +35,15 @@ export function Badge({ label, tone = 'neutral' }: { readonly label: string; rea
   );
 }
 
-const PROVENANCE_TONE: Record<Provenance, BadgeTone> = { confirmed: 'positive', estimate: 'info', assumption: 'warning' };
+/** Badge colour per provenance, used wherever a figure's source is shown. */
+export const PROVENANCE_TONE: Readonly<Record<Provenance, BadgeTone>> = {
+  confirmed: 'positive',
+  listing: 'accent',
+  estimate: 'info',
+  assumption: 'warning',
+};
 
-/** Shows whether a figure is a confirmed fact, an estimate or an assumption. */
+/** Shows whether a figure is a confirmed fact, stated in a listing, an estimate or an assumption. */
 export function ProvenanceBadge({ provenance }: { readonly provenance: Provenance }) {
   const { t } = useTranslation();
   return <Badge label={t(`provenance.${provenance}`)} tone={PROVENANCE_TONE[provenance]} />;

@@ -209,7 +209,9 @@ tests, not forecasts.
 ## 10. Data quality
 
 Each key input can be tagged as a **confirmed** fact, an **estimate** or an
-**assumption**. Untagged values count as estimates.
+**assumption**. Values copied from a property listing are tagged **listing**:
+they are what the seller or agent states, not independently checked, so they
+rank between confirmed facts and estimates. Untagged values count as estimates.
 
 | Field | Weight |
 |---|---|
@@ -220,7 +222,7 @@ Each key input can be tagged as a **confirmed** fact, an **estimate** or an
 ```
 Completeness = Σ weight of provided fields / Σ weight of expected fields
 Reliability  = Σ (weight × factor) / Σ weight of provided fields
-factor: confirmed 1.0, estimate 0.6, assumption 0.3
+factor: confirmed 1.0, listing 0.8, estimate 0.6, assumption 0.3
 ```
 
 Price kinds (asking / offer / agreed / transaction) and valuation kinds

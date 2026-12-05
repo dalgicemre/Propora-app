@@ -1,15 +1,16 @@
 /** A saved analysis: results, PDF export, comparison, and conversion into an owned property. */
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import * as WebBrowser from 'expo-web-browser';
+import { useMemo, useState } from 'react';
 import { Alert, View } from 'react-native';
 
 import { AnalysisHeader } from '@/components/analysis/AnalysisHeader';
 import { ResultsView } from '@/components/analysis/ResultsView';
 import { LoadingList, NotFoundView } from '@/components/common/StateViews';
-import { Button, Card, ListRow, Screen, Section, SelectField } from '@/components/ui';
+import { Button, Card, ListRow, Screen, Section, SelectField, Text } from '@/components/ui';
 import { todayIso } from '@/data/ids';
-import { useAnalysis, useDeleteAnalysis, useProperties, useSaveAnalysis, useSaveProperty } from '@/data/hooks';
-import { OPPORTUNITY_STATUSES, type OpportunityStatus, type SavedAnalysis } from '@/domain/types';
+import { useAnalyses, useAnalysis, useDeleteAnalysis, useProperties, useSaveAnalysis, useSaveProperty } from '@/data/hooks';
+import { OPPORTUNITY_STATUSES, type ListingOrigin, type OpportunityStatus, type SavedAnalysis } from '@/domain/types';
 import { computeResults, defaultHorizon } from '@/features/analysis/compute';
 import { draftFromAnalysis, useAnalysisDraft } from '@/features/analysis/draft';
 import { analysisReportHtml, sharePdf } from '@/features/reports/pdf';
@@ -54,8 +55,17 @@ function AnalysisDetail({ item }: { readonly item: SavedAnalysis }) {
   const saveAnalysis = useSaveAnalysis();
   const saveProperty = useSaveProperty();
   const properties = useProperties();
+  const analyses = useAnalyses();
   const [exporting, setExporting] = useState(false);
   const sample = isSampleId(item.id);
+  // The most recently updated other analysis that also started from a listing.
+  const otherFromListing = useMemo(
+    () =>
+      (analyses.data ?? [])
+        .filter((a) => a.id !== item.id && a.listingOrigin)
+        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0],
+    [analyses.data, item.id],
+  );
 
   const edit = () => {
     const draft = draftFromAnalysis(item, reportingCurrency);
@@ -194,9 +204,11 @@ function AnalysisDetail({ item }: { readonly item: SavedAnalysis }) {
             city={item.city}
             priceKind={item.priceKind}
             isSample={sample}
+            demoListing={item.listingOrigin?.kind === 'demo'}
           />
         }
       />
+      {item.listingOrigin ? <ListingOriginCard origin={item.listingOrigin} /> : null}
       <Section style={{ marginTop: spacing.xxl }}>
         {!sample ? (
           <SelectField
@@ -214,6 +226,19 @@ function AnalysisDetail({ item }: { readonly item: SavedAnalysis }) {
             title={t('results.addToCompare')}
             onPress={() => router.push({ pathname: '/compare', params: { ids: item.id } })}
           />
+          {item.listingOrigin ? (
+            <ListRow
+              icon="search"
+              title={t('listings.compareWithAnother')}
+              subtitle={otherFromListing ? otherFromListing.name : t('listings.compareWithAnotherBody')}
+              onPress={() =>
+                otherFromListing
+                  ? router.push({ pathname: '/compare', params: { ids: `${item.id},${otherFromListing.id}` } })
+                  : router.push('/listings')
+              }
+              testID="analysis-compare-listing"
+            />
+          ) : null}
           <ListRow icon="portfolio" title={t('results.markPurchased')} onPress={markPurchased} testID="analysis-purchased" />
           <ListRow icon="learn" title={t('results.howCalculated')} onPress={() => router.push({ pathname: '/learn/[topic]', params: { topic: 'yields' } })} />
           {!sample ? (
@@ -222,5 +247,33 @@ function AnalysisDetail({ item }: { readonly item: SavedAnalysis }) {
         </Card>
       </Section>
     </Screen>
+  );
+}
+
+/** Where the analysis's source data came from: the listing it was started from. */
+function ListingOriginCard({ origin }: { readonly origin: ListingOrigin }) {
+  const { t } = useTranslation();
+  const fmt = useFormat();
+  const { spacing } = useTheme();
+  const url = origin.url;
+  return (
+    <Section title={t('listings.originTitle')} style={{ marginTop: spacing.xxl }}>
+      <Card padded={false} style={{ paddingHorizontal: spacing.lg }} testID="analysis-listing-origin">
+        <Text variant="footnote" color="textSecondary" style={{ paddingTop: spacing.md }}>
+          {origin.kind === 'demo'
+            ? t('listings.originDemo')
+            : t('listings.originLive', { source: origin.sourceName, date: fmt.date(origin.retrievedAt) })}
+        </Text>
+        <ListRow
+          icon="search"
+          title={t('listings.viewListing')}
+          onPress={() => router.push({ pathname: '/listings/[id]', params: { id: origin.listingId } })}
+          divider={!!url}
+        />
+        {url ? (
+          <ListRow icon="external" title={t('listings.openOriginal')} onPress={() => void WebBrowser.openBrowserAsync(url)} divider={false} />
+        ) : null}
+      </Card>
+    </Section>
   );
 }

@@ -87,6 +87,13 @@ describe('data quality', () => {
     expect(guesses.reliability.lessThan(facts.reliability)).toBe(true);
   });
 
+  it('ranks listing data below confirmed facts and above estimates', () => {
+    const rel = (p: 'confirmed' | 'listing' | 'estimate') =>
+      assessDataQuality({ inputs: CASH_PURCHASE, provenance: { purchasePrice: p, monthlyRent: p } }).reliability;
+    expect(rel('listing').lessThan(rel('confirmed'))).toBe(true);
+    expect(rel('listing').greaterThan(rel('estimate'))).toBe(true);
+  });
+
   it('expects financing data only for leveraged purchases', () => {
     const q = assessDataQuality({ inputs: CASH_PURCHASE, expectsFinancing: true });
     expect(q.missing).toContain('financing');

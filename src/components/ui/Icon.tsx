@@ -82,6 +82,10 @@ export const ICONS = {
   land: { ios: 'leaf', android: 'landscape', web: 'landscape' },
   schedule: { ios: 'clock', android: 'schedule', web: 'schedule' },
   star: { ios: 'star', android: 'star', web: 'star' },
+  parking: { ios: 'parkingsign.circle', android: 'local_parking', web: 'local_parking' },
+  bed: { ios: 'bed.double', android: 'bed', web: 'bed' },
+  area: { ios: 'square.dashed', android: 'square_foot', web: 'square_foot' },
+  location: { ios: 'mappin.and.ellipse', android: 'location_on', web: 'location_on' },
 } as const satisfies Record<string, SymbolName>;
 
 export type IconName = keyof typeof ICONS;

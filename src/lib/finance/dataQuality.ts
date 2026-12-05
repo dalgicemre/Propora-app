@@ -2,14 +2,15 @@
  * Data completeness and source reliability.
  *
  * Users tag each key input as a confirmed fact, an estimate, or an
- * assumption. These indicators are shown next to every analysis and used by
+ * assumption. Values taken from a property listing are tagged as listing data:
+ * stated by the seller or agent, not independently verified. These indicators are shown next to every analysis and used by
  * the comparison module, so a property analysed from guesses is never
  * presented with the same confidence as one analysed from documents.
  */
 import { D, Decimal, ZERO } from './decimal';
 import type { InvestmentInputs } from './inputs';
 
-export type Provenance = 'confirmed' | 'estimate' | 'assumption';
+export type Provenance = 'confirmed' | 'listing' | 'estimate' | 'assumption';
 
 /** How the purchase price was obtained. Asking prices are not transaction prices. */
 export type PriceKind = 'asking' | 'offer' | 'agreed' | 'transaction';
@@ -45,6 +46,7 @@ export const QUALITY_FIELD_WEIGHTS: Readonly<Record<QualityField, number>> = {
 /** Reliability factor per provenance. Untagged values count as estimates. */
 export const PROVENANCE_RELIABILITY: Readonly<Record<Provenance, number>> = {
   confirmed: 1,
+  listing: 0.8,
   estimate: 0.6,
   assumption: 0.3,
 };

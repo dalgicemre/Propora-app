@@ -24,7 +24,10 @@ export type AnalyticsEvent =
   | 'report_exported'
   | 'paywall_viewed'
   | 'purchase_completed'
-  | 'sample_data_enabled';
+  | 'sample_data_enabled'
+  | 'listings_searched'
+  | 'listing_opened'
+  | 'listing_analyzed';
 
 const useInstallId = create<{ id: string }>()(
   persist(() => ({ id: newId() }), { name: 'propora.install-id', storage: persistStorage }),

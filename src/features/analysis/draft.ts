@@ -9,7 +9,7 @@
  */
 import { create } from 'zustand';
 
-import type { OpportunityStatus, PropertyType, SavedAnalysis } from '@/domain/types';
+import type { ListingOrigin, OpportunityStatus, PropertyType, SavedAnalysis } from '@/domain/types';
 import type { NewRecord } from '@/data/repository';
 import {
   fxRateBetween,
@@ -87,6 +87,7 @@ export interface AnalysisDraft {
   readonly reportingCurrency: string;
   readonly fxRate?: string;
   readonly fxChange?: string;
+  readonly listingOrigin?: ListingOrigin;
   readonly isDemo?: boolean;
 }
 
@@ -329,6 +330,7 @@ export function draftFromAnalysis(a: SavedAnalysis, reportingCurrency: string): 
     reportingCurrency: i.currencyContext?.reportingCurrency ?? reportingCurrency,
     fxRate: str(i.currencyContext?.fxRate),
     fxChange: str(i.currencyContext?.annualFxChangeRate),
+    listingOrigin: a.listingOrigin,
     isDemo: a.isDemo,
   };
 }
@@ -352,6 +354,7 @@ export function draftToRecord(d: AnalysisDraft, inputs: InvestmentInputs, fallba
     provenance: d.provenance,
     status: d.status,
     notes: d.notes?.trim() || undefined,
+    listingOrigin: d.listingOrigin,
   };
 }
 

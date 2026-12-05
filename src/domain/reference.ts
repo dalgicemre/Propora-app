@@ -19,7 +19,7 @@ export const COUNTRIES: readonly { code: string; name: string; currency: string 
   { code: 'BH', name: 'Bahrain', currency: 'BHD' },
   { code: 'BE', name: 'Belgium', currency: 'EUR' },
   { code: 'BR', name: 'Brazil', currency: 'BRL' },
-  { code: 'BG', name: 'Bulgaria', currency: 'BGN' },
+  { code: 'BG', name: 'Bulgaria', currency: 'EUR' }, // euro since 1 January 2026
   { code: 'CA', name: 'Canada', currency: 'CAD' },
   { code: 'CN', name: 'China', currency: 'CNY' },
   { code: 'HR', name: 'Croatia', currency: 'EUR' },

@@ -170,9 +170,26 @@ export interface SavedAnalysis {
   readonly provenance: Partial<Record<QualityField, Provenance>>;
   readonly status: OpportunityStatus;
   readonly notes?: string;
+  /** Set when the analysis was started from a listing found in the app. */
+  readonly listingOrigin?: ListingOrigin;
   readonly isDemo?: boolean;
   readonly createdAt: IsoDateTime;
   readonly updatedAt: IsoDateTime;
+}
+
+/**
+ * The listing an analysis was started from. Kept with the analysis so the app
+ * can always say where its source data came from, and whether that source was
+ * a demo listing rather than a real property for sale.
+ */
+export interface ListingOrigin {
+  readonly kind: 'demo' | 'live';
+  readonly sourceId: string;
+  readonly sourceName: string;
+  readonly listingId: string;
+  /** Link to the original listing; demo listings have none. */
+  readonly url?: string;
+  readonly retrievedAt: IsoDateTime;
 }
 
 /** Reusable set of cost assumptions, created by the user. */

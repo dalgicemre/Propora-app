@@ -125,6 +125,21 @@ let badName = false;
 try { await as(null, `insert into public.analytics_events (name, anonymous_id) values ('DROP TABLE', $1)`, [A]); badName = true; } catch { badName = false; }
 check('analytics event names are restricted', !badName);
 
+// --- Analyses started from a property listing --------------------------------
+const origin = (o) => JSON.stringify({ kind: 'demo', sourceId: 'demo', sourceName: 'Demo', listingId: 'sofia-001', retrievedAt: '2026-12-01T00:00:00Z', ...o });
+const insertAnalysis = (o) => as(A, `insert into public.analyses (name, property_type, inputs, listing_origin) values ('From a listing', 'apartment', '{}'::jsonb, $1::jsonb) returning id`, [o]);
+const okOrigin = await insertAnalysis(origin({})).then((r) => r.rows.length === 1, () => false);
+check('an analysis can record the listing it came from', okOrigin);
+const okLive = await insertAnalysis(origin({ kind: 'live', url: 'https://example.com/listing/1' })).then((r) => r.rows.length === 1, () => false);
+check('a live listing origin with an https link is accepted', okLive);
+const badKind = await insertAnalysis(origin({ kind: 'fake' })).then(() => true, () => false);
+check('listing origin kind must be demo or live', !badKind);
+const badUrl = await insertAnalysis(origin({ url: 'javascript:alert(1)' })).then(() => true, () => false);
+check('listing origin link must be http(s)', !badUrl);
+const noListingId = await insertAnalysis(origin({ listingId: '' })).then(() => true, () => false);
+check('listing origin needs a listing id', !noListingId);
+check('other user cannot read analyses', (await as(B, 'select id from public.analyses')).rows.length === 0);
+
 // --- Storage: per-user folders ---------------------------------------------
 let otherFolder = false;
 try {

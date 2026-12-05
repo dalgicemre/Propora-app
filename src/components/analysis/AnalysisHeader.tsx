@@ -16,6 +16,7 @@ export function AnalysisHeader({
   priceKind,
   isSample,
   unsaved,
+  demoListing,
 }: {
   readonly name: string;
   readonly propertyType: PropertyType;
@@ -24,6 +25,8 @@ export function AnalysisHeader({
   readonly priceKind: PriceKind;
   readonly isSample?: boolean;
   readonly unsaved?: boolean;
+  /** Started from a demo listing: its price and size are not real. */
+  readonly demoListing?: boolean;
 }) {
   const { t } = useTranslation();
   const locale = useLocale();
@@ -41,6 +44,7 @@ export function AnalysisHeader({
         <Badge label={t(`priceKind.${priceKind}`)} tone={priceKind === 'asking' ? 'warning' : 'neutral'} />
         {isSample ? <Badge label={t('common.sample')} tone="info" /> : null}
         {unsaved ? <Badge label={t('results.unsaved')} tone="accent" /> : null}
+        {demoListing ? <Badge label={t('listings.demoBadge')} tone="warning" /> : null}
       </View>
     </View>
   );

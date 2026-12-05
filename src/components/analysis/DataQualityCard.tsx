@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 
-import { Badge, Card, MetricGrid, MetricTile, Text } from '@/components/ui';
+import { Badge, Card, MetricGrid, MetricTile, PROVENANCE_TONE, Text } from '@/components/ui';
 import { useFormat } from '@/hooks/useFormat';
 import { useTranslation } from '@/i18n';
 import type { DataQuality, PriceKind, Provenance, QualityField } from '@/lib/finance';
@@ -33,7 +33,7 @@ export function DataQualityCard({
             <Badge
               key={field}
               label={`${t(`quality.field.${field}`)} · ${t(`provenance.${p}`)}`}
-              tone={p === 'confirmed' ? 'positive' : p === 'assumption' ? 'warning' : 'neutral'}
+              tone={PROVENANCE_TONE[p]}
             />
           );
         })}

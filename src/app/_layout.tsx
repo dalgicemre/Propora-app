@@ -149,7 +149,10 @@ function AppStack() {
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
       <Stack.Screen name="analysis/edit" options={{ title: t('analyzer.newTitle') }} />
+      <Stack.Screen name="analysis/from-listing" options={{ title: t('listings.fromListingTitle') }} />
       <Stack.Screen name="analysis/preview" options={{ title: t('results.title') }} />
+      <Stack.Screen name="listings/index" options={{ title: t('listings.title') }} />
+      <Stack.Screen name="listings/[id]" options={{ title: '' }} />
       <Stack.Screen name="analysis/[id]" options={{ title: t('results.title') }} />
       <Stack.Screen name="calculator" options={{ title: t('calculator.title') }} />
       <Stack.Screen name="compare" options={{ title: t('compare.title') }} />
