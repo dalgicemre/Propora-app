@@ -49,7 +49,7 @@ export function ShortlistRow({
   const floor = home.floor === undefined ? undefined : home.totalFloors ? t('discover.card.floorOf', { floor: home.floor, total: home.totalFloors }) : t('discover.card.floor', { floor: home.floor });
   const facts = [home.bedrooms === undefined ? undefined : layoutLabel(home.bedrooms, lang), area, floor, home.building].filter(Boolean).join(' · ');
   // The district alone fits the row; the city is the same for every home of a search.
-  const place = home.neighborhood ?? (placeOf(home, t) || home.title);
+  const place = home.neighborhood ?? (placeOf(home, lang, fmt.locale) || home.title);
   const source = home.copiedOn
     ? t('discover.card.fixedCopy', { name: home.sourceName, date: fmt.date(home.copiedOn) })
     : home.kind === 'demo'

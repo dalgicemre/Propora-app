@@ -8,8 +8,10 @@ import type { TFunction } from 'i18next';
 
 import { parkingStatus } from '@/features/listings/filter';
 import { nearestMetro } from '@/features/listings/metro/distance';
+import { placeLine, placeName, type SearchPlace } from '@/features/listings/places';
 import type { Listing, ListingFilters } from '@/features/listings/types';
 import type { Formatters } from '@/hooks/useFormat';
+import { deviceLocale, i18n } from '@/i18n';
 
 import type { Outcome } from './execute';
 import type { ClarifyTopic, CriteriaPatch } from './plan';
@@ -21,9 +23,16 @@ export function bedroomsLabel(f: Pick<ListingFilters, 'bedrooms' | 'roomRequest'
   return t('assistant.chip.bedrooms', { list });
 }
 
+const lang = () => (i18n.language === 'tr' ? 'tr' : 'en');
+
+/** "Lizbon, Portekiz": a place in the user's language. */
+export function placeText(place: SearchPlace): string {
+  return placeLine(place, lang(), deviceLocale());
+}
+
 /** Label for a ready-made answer to a question, written from its criteria. */
 export function choiceLabel(patch: CriteriaPatch, base: ListingFilters, t: TFunction, fmt: Formatters, topic?: ClarifyTopic): string {
-  if (topic === 'city' && patch.market) return t(`markets.${patch.market}`);
+  if (topic === 'city' && patch.place) return placeName(patch.place, lang(), deviceLocale());
   if (patch.bedrooms && patch.roomRequest) {
     const n = patch.bedrooms[0] ?? '0';
     return t('assistant.choice.rooms', { text: patch.roomRequest.text, bedrooms: t(`listings.bedroomOption.${n}`) });
@@ -43,6 +52,8 @@ export interface ReplyContext {
   readonly criteria: ListingFilters;
   readonly results: readonly Listing[];
   readonly hasResultsBefore: boolean;
+  /** No source covers the searched place, so an empty list is not "nothing matches". */
+  readonly noSource?: boolean;
 }
 
 export function composeReply(outcomes: readonly Outcome[], c: ReplyContext): string {
@@ -52,6 +63,10 @@ export function composeReply(outcomes: readonly Outcome[], c: ReplyContext): str
     switch (o.kind) {
       case 'search': {
         const count = c.results.length;
+        if (c.noSource) {
+          parts.push(t('assistant.reply.noSource', { place: placeName(c.criteria.place, lang(), deviceLocale()) }));
+          break;
+        }
         // A new search is shown as chips right above the reply, so the reply does not list it again.
         if (o.mode === 'new') parts.push(t('assistant.reply.searchNew', { count }));
         else {
@@ -121,8 +136,8 @@ function changeLabel(field: keyof CriteriaPatch, c: ReplyContext): string {
       return f.propertyType ? t(`propertyType.${f.propertyType}`) : t('listings.anyType');
     case 'purpose':
       return f.purpose ? t(`assistant.chip.purpose.${f.purpose}`) : '';
-    case 'market':
-      return t(`markets.${f.market as 'sofia'}`);
+    case 'place':
+      return placeText(f.place);
     case 'currency':
       return f.currency;
     case 'roomRequest':

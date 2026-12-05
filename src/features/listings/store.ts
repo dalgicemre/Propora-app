@@ -12,19 +12,24 @@ import { persist } from 'zustand/middleware';
 
 import { persistStorage } from '@/lib/storage';
 
-import { marketById, PILOT_MARKET } from './markets';
+import { currencyForPlace, normalizePlace, samePlace, TEST_PLACE, type SearchPlace } from './places';
 import { hasLiveSource } from './providers';
 import type { InferredFilters } from './query';
 import type { ListingFilters, ListingSourceKind } from './types';
 
-export function defaultFilters(marketId: string): ListingFilters {
-  const market = marketById(marketId) ?? PILOT_MARKET;
-  return { market: market.id, currency: market.currency, bedrooms: [], parking: 'any', sort: 'price_asc' };
+/**
+ * A fresh search at a place. Prices are entered in the place's usual
+ * currency; for a place whose currency PROPORA does not know, in the
+ * currency the user had (`currency`), never a guessed local one.
+ */
+export function defaultFilters(place: SearchPlace, currency = 'EUR'): ListingFilters {
+  const at = normalizePlace(place);
+  return { place: at, currency: currencyForPlace(at) ?? currency, bedrooms: [], parking: 'any', sort: 'price_asc' };
 }
 
-/** Live listings when the market has a live source; otherwise the labelled demo listings. */
-export function defaultMode(marketId: string): ListingSourceKind {
-  return hasLiveSource(marketId) ? 'live' : 'demo';
+/** Live listings when a live source covers the place; otherwise the labelled example selection, where there is one. */
+export function defaultMode(place: SearchPlace): ListingSourceKind {
+  return hasLiveSource(place) ? 'live' : 'demo';
 }
 
 /**
@@ -32,11 +37,14 @@ export function defaultMode(marketId: string): ListingSourceKind {
  * that still holds it, untouched, starts again as a first-time user.
  */
 const OLD_SAMPLE_SEARCH = JSON.stringify({
-  ...defaultFilters(PILOT_MARKET.id),
+  market: 'sofia',
+  currency: 'EUR',
+  bedrooms: ['1', '2'],
+  parking: 'any',
+  sort: 'price_asc',
   propertyType: 'apartment',
   minPrice: '100000',
   maxPrice: '150000',
-  bedrooms: ['1', '2'],
   roomRequest: { text: '1+1 / 2+1', convention: 'tr_plus' },
   purpose: 'rental',
 });
@@ -58,15 +66,16 @@ interface ListingSearchState {
    */
   applyInferred(inferred: InferredFilters): void;
   setQuery(query: string): void;
-  openMarket(marketId: string): void;
+  /** Searches another place with the same preferences; the price range keeps its currency. */
+  openPlace(place: SearchPlace): void;
   reset(): void;
 }
 
 export const useListingSearchStore = create<ListingSearchState>()(
   persist(
     (set, get) => ({
-      mode: defaultMode(PILOT_MARKET.id),
-      filters: defaultFilters(PILOT_MARKET.id),
+      mode: defaultMode(TEST_PLACE),
+      filters: defaultFilters(TEST_PLACE),
       query: '',
       seeded: false,
       setMode: (mode) => set({ mode }),
@@ -74,26 +83,41 @@ export const useListingSearchStore = create<ListingSearchState>()(
       replaceFilters: (filters) => set({ filters, seeded: true }),
       applyInferred: (inferred) =>
         set((s) => ({
-          filters: { ...defaultFilters(inferred.market ?? s.filters.market), sort: s.filters.sort, ...inferred },
+          filters: {
+            ...defaultFilters(inferred.place ?? s.filters.place, s.filters.currency),
+            sort: s.filters.sort,
+            ...inferred,
+            ...(inferred.place ? { place: normalizePlace(inferred.place) } : {}),
+          },
           seeded: true,
         })),
       setQuery: (query) => set({ query }),
-      openMarket: (marketId) => {
-        if (get().filters.market === marketId) return;
-        set({ filters: defaultFilters(marketId), mode: defaultMode(marketId), query: '', seeded: true });
+      openPlace: (place) => {
+        const { filters } = get();
+        if (samePlace(filters.place, place)) return;
+        const at = normalizePlace(place);
+        // A price range means what the user said, in their currency; without one, prices follow the new place.
+        const ranged = !!(filters.minPrice || filters.maxPrice);
+        const currency = ranged ? filters.currency : (currencyForPlace(at) ?? filters.currency);
+        set({ filters: { ...filters, place: at, currency }, mode: defaultMode(at), seeded: true });
       },
-      reset: () => set((s) => ({ filters: defaultFilters(s.filters.market), query: '', seeded: true })),
+      reset: () => set((s) => ({ filters: defaultFilters(s.filters.place, s.filters.currency), query: '', seeded: true })),
     }),
     {
       name: 'propora.search',
       storage: persistStorage,
-      version: 2,
+      version: 3,
       // Only the preferences are saved; the mode follows the sources available at start.
       partialize: (s) => ({ filters: s.filters, seeded: s.seeded }),
       migrate: (persisted, version) => {
-        const saved = persisted as { filters?: ListingFilters; seeded?: boolean } | undefined;
+        const saved = persisted as { filters?: ListingFilters & { market?: string }; seeded?: boolean } | undefined;
         if (version < 2 && saved?.filters && JSON.stringify(saved.filters) === OLD_SAMPLE_SEARCH) {
-          return { filters: defaultFilters(PILOT_MARKET.id), seeded: false };
+          return { filters: defaultFilters(TEST_PLACE), seeded: false };
+        }
+        // Before version 3 every search was in Sofia, the only market then.
+        if (version < 3 && saved?.filters) {
+          const { market: _market, ...rest } = saved.filters;
+          return { filters: { ...rest, place: rest.place ?? TEST_PLACE }, seeded: saved.seeded ?? false };
         }
         return saved as { filters: ListingFilters; seeded: boolean };
       },

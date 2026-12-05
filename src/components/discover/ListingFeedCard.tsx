@@ -17,6 +17,7 @@ import { Icon, Text } from '@/components/ui';
 import { areaDigits } from '@/features/listings/area';
 import { caveat, cardDetail, roomLayout, type Lang } from '@/features/discover/presentation';
 import { cardDetailText } from '@/features/discover/wording';
+import { placeName } from '@/features/listings/places';
 import { sourceName } from '@/features/listings/sourceName';
 import type { Listing, ListingFilters } from '@/features/listings/types';
 import { useFormat } from '@/hooks/useFormat';
@@ -90,7 +91,7 @@ export const ListingFeedCard = memo(function ListingFeedCard({
   const detailLine = detail ? cardDetailText(detail, t) : undefined;
   // What the source says about parking, whenever the search asks about it: never left out, so "not stated" is not read as yes.
   const parking = criteria.parking !== 'any' && detail?.kind !== 'parking' ? caveat(listing, criteria, undefined).parking : undefined;
-  const place = [listing.neighborhood, t(`markets.${listing.market as 'sofia'}`)].filter(Boolean).join(', ');
+  const place = [listing.neighborhood, placeName({ city: listing.city, country: listing.country }, lang, fmt.locale)].filter(Boolean).join(', ');
 
   return (
     <View style={{ gap: spacing.md }} testID={testID}>

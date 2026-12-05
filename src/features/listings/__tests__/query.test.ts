@@ -1,10 +1,11 @@
+import { TEST_PLACE as SOFIA } from '../places';
 import { parseListingQuery } from '../query';
 
 describe('plain-language listing search', () => {
   it('reads the pilot search exactly as a user would type it', () => {
     const q = parseListingQuery('Apartments for sale in Sofia, €100,000–€150,000, with one or two bedrooms and parking.');
     expect(q.filters).toEqual({
-      market: 'sofia',
+      place: SOFIA,
       propertyType: 'apartment',
       currency: 'EUR',
       minPrice: '100000',
@@ -12,7 +13,7 @@ describe('plain-language listing search', () => {
       bedrooms: ['1', '2'],
       parking: 'required',
     });
-    expect(q.understood).toEqual(['market', 'propertyType', 'price', 'bedrooms', 'parking']);
+    expect(q.understood).toEqual(['place', 'propertyType', 'price', 'bedrooms', 'parking']);
   });
 
   it.each([
@@ -79,7 +80,7 @@ describe('plain-language listing search', () => {
   it('reads Turkish searches', () => {
     const q = parseListingQuery("Sofya'da 100-150 bin euro arası 2+1 otoparklı daire");
     expect(q.filters).toEqual({
-      market: 'sofia',
+      place: SOFIA,
       propertyType: 'apartment',
       currency: 'EUR',
       minPrice: '100000',
@@ -100,7 +101,7 @@ describe('plain-language listing search', () => {
   it('reads Bulgarian searches, where a two-room flat has one bedroom', () => {
     const q = parseListingQuery('Двустаен апартамент в София до 150 000 евро с паркомясто');
     expect(q.filters).toEqual({
-      market: 'sofia',
+      place: SOFIA,
       propertyType: 'apartment',
       currency: 'EUR',
       maxPrice: '150000',

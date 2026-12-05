@@ -26,7 +26,7 @@ import { openListingSource } from '@/features/discover/useCurrentSearch';
 import { pricePerSqm } from '@/features/listings/filter';
 import { photoFit, photoSource } from '@/features/listings/photo';
 import { useMetroLabel } from '@/features/listings/metro/useMetroLabel';
-import { useListing, useMarketRentals } from '@/features/listings/providers';
+import { useListing, usePlaceRentals } from '@/features/listings/providers';
 import { estimateRent } from '@/features/listings/rentEvidence';
 import { useSavedListings } from '@/features/listings/saved';
 import { sourceName } from '@/features/listings/sourceName';
@@ -73,7 +73,7 @@ function ListingDetail({ listing }: { readonly listing: Listing }) {
     () => (analyses.data ?? []).filter((a) => a.listingOrigin?.listingId === listing.id),
     [analyses.data, listing.id],
   );
-  const rentals = useMarketRentals(listing.source.kind, listing.market);
+  const rentals = usePlaceRentals(listing.source.kind, { city: listing.city, country: listing.country });
   const rent = useMemo(() => estimateRent(listing, rentals.data ?? []), [listing, rentals.data]);
   const rentEstimate = rent.kind === 'estimate' ? rent : undefined;
 

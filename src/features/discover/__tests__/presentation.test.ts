@@ -3,6 +3,7 @@
  * brief: the app opens on the last search, the user says "otoparklıları öne
  * al", and the same list is re-ranked with the change marked on its chip.
  */
+import { TEST_PLACE as SOFIA } from '@/features/listings/places';
 import { executePlan } from '@/features/assistant/execute';
 import { interpretLocally } from '@/features/assistant/interpret';
 import {
@@ -20,7 +21,7 @@ import type { Listing, ListingFilters } from '@/features/listings/types';
 
 /** A saved search: a flat in Sofia for €100,000–€150,000, Turkish 1+1 or 2+1, to rent out. */
 const SAMPLE_PREFERENCES: ListingFilters = {
-  ...defaultFilters('sofia'),
+  ...defaultFilters(SOFIA),
   propertyType: 'apartment',
   minPrice: '100000',
   maxPrice: '150000',

@@ -5,6 +5,7 @@
 import type { TFunction } from 'i18next';
 
 import { layoutLabel, type Lang } from '@/features/discover/presentation';
+import { placeName } from '@/features/listings/places';
 import type { Formatters } from '@/hooks/useFormat';
 import { D } from '@/lib/finance';
 
@@ -58,8 +59,10 @@ function otherText(d: OtherDifference, t: TFunction, lang: Lang): string {
   }
 }
 
-export function placeOf(h: ReportHome, t: TFunction): string {
-  return [h.neighborhood, h.market ? t(`markets.${h.market as 'sofia'}`) : undefined].filter(Boolean).join(', ');
+/** "Lozenets, Sofya": the neighbourhood and the place, as the source states them. */
+export function placeOf(h: ReportHome, lang: Lang, locale: string): string {
+  const place = h.city || h.country ? placeName({ city: h.city, country: h.country }, lang, locale) : undefined;
+  return [h.neighborhood, place].filter(Boolean).join(', ');
 }
 
 /** The summary in words: price and area first, then the other stated facts that differ. */
@@ -118,7 +121,7 @@ export function reportText(homes: readonly [ReportHome, ReportHome], t: TFunctio
   const column = (h: ReportHome): ReportColumn => ({
     heading: t('report.pick', { letter: h.letter }),
     title: h.title,
-    place: [placeOf(h, t), h.building].filter(Boolean).join(' · '),
+    place: [placeOf(h, lang, fmt.locale), h.building].filter(Boolean).join(' · '),
     source: [h.sourceName, h.externalId ? t('report.listingId', { id: h.externalId }) : undefined].filter(Boolean).join(' · '),
     url: h.url,
   });

@@ -4,6 +4,7 @@
  * on the labelled demo listings. Positions count in the list as shown (the
  * first page of results), exactly as on screen.
  */
+import { TEST_PLACE as SOFIA } from '@/features/listings/places';
 import { executePlan, type ExecutionResult } from '@/features/assistant/execute';
 import { askForCity, interpretLocally } from '@/features/assistant/interpret';
 import type { AssistantPlan } from '@/features/assistant/plan';
@@ -22,7 +23,7 @@ const byId = (id: string | undefined) => SOFIA_DEMO_LISTINGS.find((l) => l.id ==
 
 /** A conversation that keeps criteria, the list shown and the selection between requests, as the screen does. */
 function conversation() {
-  let criteria: ListingFilters = defaultFilters('sofia');
+  let criteria: ListingFilters = defaultFilters(SOFIA);
   let hasSearch = false;
   let shown: readonly Listing[] = [];
   let selectedId: string | undefined;
@@ -70,7 +71,7 @@ describe('the Turkish acceptance scenario', () => {
         type: 'update_criteria',
         mode: 'new',
         patch: {
-          market: 'sofia',
+          place: SOFIA,
           propertyType: 'apartment',
           currency: 'EUR',
           minPrice: '100000',
@@ -192,8 +193,17 @@ describe('other requests', () => {
     expect(clarify.choices.map((c) => c.patch.bedrooms)).toEqual([['1'], ['2']]);
   });
 
-  it('says other cities are not available', () => {
-    expect(conversation().say('İstanbul’da daire bul').plan.actions).toEqual([{ type: 'clarify', topic: 'unsupported_market', choices: [] }]);
+  it('searches any city, in that city’s currency, without listings from elsewhere', () => {
+    const chat = conversation();
+    const { plan } = chat.say('İstanbul’da daire bul');
+    expect(plan.actions[0]).toMatchObject({ type: 'update_criteria', mode: 'new', patch: { place: { city: 'Istanbul', country: 'TR' }, propertyType: 'apartment' } });
+    expect(chat.criteria.place).toEqual({ city: 'Istanbul', country: 'TR' });
+    expect(chat.criteria.currency).toBe('TRY');
+  });
+
+  it('keeps a town it does not know, as the user wrote it', () => {
+    const { plan } = conversation().say('Kazanlak’ta 2+1 daire bul');
+    expect(plan.actions[0]).toMatchObject({ type: 'update_criteria', patch: { place: { city: 'Kazanlak' } } });
   });
 
   it('reads "first" in a sort request as the order, not as the first result', () => {
@@ -252,7 +262,7 @@ describe('other requests', () => {
               bedrooms: ['1'],
               roomRequest: { text: '1+1', convention: 'tr_plus' },
               parking: 'preferred',
-              market: 'sofia',
+              place: SOFIA,
             },
           },
         ],
@@ -268,12 +278,12 @@ describe('other requests', () => {
 
   it('asks for the city for an AI assistant plan that names none on a first search', () => {
     const plan: AssistantPlan = { actions: [{ type: 'update_criteria', mode: 'new', patch: { maxPrice: '150000' } }, { type: 'sort', order: 'price_asc' }] };
-    expect(askForCity(plan, false)).toEqual({
-      actions: [{ type: 'clarify', topic: 'city', choices: [{ mode: 'new', patch: { maxPrice: '150000', market: 'sofia' } }] }],
+    expect(askForCity(plan, false, SOFIA)).toEqual({
+      actions: [{ type: 'clarify', topic: 'city', choices: [{ mode: 'new', patch: { maxPrice: '150000', place: SOFIA } }] }],
     });
-    expect(askForCity(plan, true)).toBe(plan);
-    const named: AssistantPlan = { actions: [{ type: 'update_criteria', mode: 'new', patch: { market: 'sofia', maxPrice: '150000' } }] };
-    expect(askForCity(named, false)).toBe(named);
+    expect(askForCity(plan, true, SOFIA)).toBe(plan);
+    const named: AssistantPlan = { actions: [{ type: 'update_criteria', mode: 'new', patch: { place: SOFIA, maxPrice: '150000' } }] };
+    expect(askForCity(named, false, SOFIA)).toBe(named);
   });
 
   it('reads the same search in English', () => {
@@ -281,7 +291,7 @@ describe('other requests', () => {
     expect(plan.actions[0]).toMatchObject({
       type: 'update_criteria',
       mode: 'new',
-      patch: { market: 'sofia', propertyType: 'apartment', minPrice: '100000', maxPrice: '150000', bedrooms: ['1', '2'], parking: 'preferred', purpose: 'rental' },
+      patch: { place: SOFIA, propertyType: 'apartment', minPrice: '100000', maxPrice: '150000', bedrooms: ['1', '2'], parking: 'preferred', purpose: 'rental' },
     });
   });
 });

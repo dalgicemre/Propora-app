@@ -13,8 +13,12 @@
  * server. It is switched on with EXPO_PUBLIC_LIVE_LISTINGS=on once the feed
  * agreement is signed and the function's secrets are set; until then live
  * mode says that no source is connected. See docs/DATA_PROVIDERS.md.
+ *
+ * The user can search any place in the world. Each provider states the areas
+ * it covers; a place no provider covers gets no listings and a plain answer
+ * that no source is connected there, never listings from elsewhere.
  */
-import { useQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { callFunction } from '@/data/functions';
@@ -27,28 +31,39 @@ import { REFERENCE_SOURCE, SOFIA_REFERENCE_LISTINGS } from './demo/sofiaReferenc
 import { SOFIA_DEMO_RENTALS } from './demo/sofiaRentals';
 import { dedupeListings } from './dedupe';
 import { filterListings } from './filter';
+import { isInPlace, placeKey, TEST_PLACE, type SearchPlace } from './places';
 import type { Listing, ListingFilters, ListingSearchResult, ListingSource, ListingSourceKind, RentalListing } from './types';
 
 export interface ListingsProvider {
   readonly source: ListingSource;
-  /** Market ids this provider covers. */
-  readonly markets: readonly string[];
+  /** The areas this provider has listings in: cities, or whole countries. */
+  readonly areas: readonly SearchPlace[];
   /**
-   * Listings for sale in a market. Filters are applied on the device. A large
+   * Listings for sale at a place. Filters are applied on the device. A large
    * live source will need filtering on the server: then pass the filters here
    * and add them to the query key in useListingSearch.
    */
-  search(market: string): Promise<readonly Listing[]>;
+  search(place: SearchPlace): Promise<readonly Listing[]>;
   get(id: string): Promise<Listing | undefined>;
-  /** Flats for rent in the market: the evidence for rent estimates. */
-  rentals(market: string): Promise<readonly RentalListing[]>;
+  /** Flats for rent at the place: the evidence for rent estimates. */
+  rentals(place: SearchPlace): Promise<readonly RentalListing[]>;
 }
+
+/** Whether a provider's area and the searched place overlap. */
+function overlaps(area: SearchPlace, place: SearchPlace): boolean {
+  // The area lies in the place: Sofia for a Sofia or a Bulgaria search.
+  if (isInPlace(area, place)) return true;
+  // The place lies in an area that is a whole country: any city of that country.
+  return !area.city && !!area.country && isInPlace(place, { country: area.country });
+}
+
+const SOFIA_AREAS: readonly SearchPlace[] = [TEST_PLACE];
 
 /** The fixed example selection: real listings copied once, never a live search. */
 const referenceSofia: ListingsProvider = {
   source: REFERENCE_SOURCE,
-  markets: ['sofia'],
-  search: async (market) => SOFIA_REFERENCE_LISTINGS.filter((l) => l.market === market),
+  areas: SOFIA_AREAS,
+  search: async (place) => SOFIA_REFERENCE_LISTINGS.filter((l) => isInPlace(l, place)),
   get: async (id) => SOFIA_REFERENCE_LISTINGS.find((l) => l.id === id),
   rentals: async () => [],
 };
@@ -60,15 +75,15 @@ const referenceSofia: ListingsProvider = {
  */
 const demoSofia: ListingsProvider = {
   source: DEMO_SOURCE,
-  markets: ['sofia'],
+  areas: SOFIA_AREAS,
   search: async () => [],
   get: async (id) => SOFIA_DEMO_LISTINGS.find((l) => l.id === id),
-  rentals: async (market) => SOFIA_DEMO_RENTALS.filter((r) => r.market === market),
+  rentals: async (place) => SOFIA_DEMO_RENTALS.filter((r) => isInPlace({ city: r.city, country: 'BG' }, place)),
 };
 
 const demoSofiaAgency: ListingsProvider = {
   source: DEMO_AGENCY_SOURCE,
-  markets: ['sofia'],
+  areas: SOFIA_AREAS,
   search: async () => [],
   get: async (id) => SOFIA_DEMO_AGENCY_LISTINGS.find((l) => l.id === id),
   rentals: async () => [],
@@ -126,16 +141,21 @@ async function readFeed(market: string): Promise<FeedResponse> {
   return request;
 }
 
-/** The licensed agency feed for Sofia, read on the server by the listings-feed Edge Function. */
+/**
+ * The licensed agency feed, read on the server by the listings-feed Edge
+ * Function. The function serves Sofia only (it keeps the feed's Sofia
+ * properties), so that is all this provider claims to cover.
+ */
 const liveSofiaFeed: ListingsProvider = {
   source: { id: 'feed', name: 'Agency feed', kind: 'live' },
-  markets: ['sofia'],
-  search: async (market) => ((await readFeed(market)).listings ?? []).filter(isLiveListing),
+  areas: SOFIA_AREAS,
+  search: async (place) => ((await readFeed('sofia')).listings ?? []).filter(isLiveListing).filter((l) => isInPlace(l, place)),
   get: async (id) => {
     const listings = (await readFeed('sofia')).listings ?? [];
     return listings.filter(isLiveListing).find((l) => l.id === id);
   },
-  rentals: async (market) => ((await readFeed(market)).rentals ?? []).filter(isLiveListing),
+  rentals: async (place) =>
+    ((await readFeed('sofia')).rentals ?? []).filter(isLiveListing).filter((r) => isInPlace({ city: r.city, country: 'BG' }, place)),
 };
 
 export const LIVE_LISTINGS_ENABLED = isSupabaseConfigured && process.env.EXPO_PUBLIC_LIVE_LISTINGS === 'on';
@@ -146,19 +166,42 @@ const PROVIDERS: Readonly<Record<ListingSourceKind, readonly ListingsProvider[]>
   live: LIVE_LISTINGS_ENABLED ? [liveSofiaFeed] : [],
 };
 
-export function providersFor(mode: ListingSourceKind, market?: string): readonly ListingsProvider[] {
-  return PROVIDERS[mode].filter((p) => market === undefined || p.markets.includes(market));
+export function providersFor(mode: ListingSourceKind, place?: SearchPlace): readonly ListingsProvider[] {
+  return PROVIDERS[mode].filter((p) => place === undefined || p.areas.some((a) => overlaps(a, place)));
 }
 
-export function hasLiveSource(market: string): boolean {
-  return providersFor('live', market).length > 0;
+export function hasLiveSource(place: SearchPlace): boolean {
+  return providersFor('live', place).length > 0;
 }
 
-/** Every listing of a market in one mode, the same home at several sources shown once. */
-export async function searchListings(mode: ListingSourceKind, market: string): Promise<readonly Listing[]> {
-  const lists = await Promise.all(providersFor(mode, market).map((p) => p.search(market)));
-  // A provider of one mode must never return listings of the other.
-  return dedupeListings(lists.flat().filter((l) => l.source.kind === mode));
+/**
+ * What PROPORA can show at a place: live listings, the labelled example
+ * selection, or nothing because no source covers it. Made-up test listings
+ * are never searched, so they never count.
+ */
+export type PlaceCoverage = 'live' | 'example' | 'none';
+
+export function placeCoverage(mode: ListingSourceKind, place: SearchPlace): PlaceCoverage {
+  const providers = providersFor(mode, place).filter((p) => p.source.kind === 'live' || p.source.fixedCopy);
+  if (!providers.length) return 'none';
+  return mode === 'live' ? 'live' : 'example';
+}
+
+/** The areas with a searchable source in a mode, for the place picker. */
+export function placesWithListings(mode: ListingSourceKind): readonly SearchPlace[] {
+  const out: SearchPlace[] = [];
+  for (const p of PROVIDERS[mode]) {
+    if (p.source.kind !== 'live' && !p.source.fixedCopy) continue;
+    for (const a of p.areas) if (!out.some((x) => placeKey(x) === placeKey(a))) out.push(a);
+  }
+  return out;
+}
+
+/** Every listing at a place in one mode, the same home at several sources shown once. */
+export async function searchListings(mode: ListingSourceKind, place: SearchPlace): Promise<readonly Listing[]> {
+  const lists = await Promise.all(providersFor(mode, place).map((p) => p.search(place)));
+  // A provider of one mode must never return listings of the other, nor listings outside the place.
+  return dedupeListings(lists.flat().filter((l) => l.source.kind === mode && isInPlace(l, place)));
 }
 
 export async function getListing(id: string): Promise<Listing | undefined> {
@@ -168,15 +211,15 @@ export async function getListing(id: string): Promise<Listing | undefined> {
       const l = await p.get(id);
       if (!l) continue;
       // As the search shows it, with the other sources of the same home.
-      const shown = (await searchListings(mode, l.market)).find((x) => x.id === id);
+      const shown = (await searchListings(mode, { city: l.city, country: l.country })).find((x) => x.id === id);
       return shown ?? l;
     }
   }
   return undefined;
 }
 
-export async function searchRentals(mode: ListingSourceKind, market: string): Promise<readonly RentalListing[]> {
-  const lists = await Promise.all(providersFor(mode, market).map((p) => p.rentals(market)));
+export async function searchRentals(mode: ListingSourceKind, place: SearchPlace): Promise<readonly RentalListing[]> {
+  const lists = await Promise.all(providersFor(mode, place).map((p) => p.rentals(place)));
   // Demo rents are never evidence for a live listing, and the other way round.
   return lists.flat().filter((r) => r.source.kind === mode);
 }
@@ -185,26 +228,27 @@ export interface ListingSearch extends ListingSearchResult {
   readonly isLoading: boolean;
   readonly isError: boolean;
   readonly error: unknown;
-  /** Number of listings in the market before filters. */
+  /** Number of listings at the place before filters. */
   readonly total: number;
-  /** Every listing of the market before filters. */
+  /** Every listing at the place before filters. */
   readonly all: readonly Listing[];
   readonly refetch: () => void;
 }
 
-/** All listings of a market in one mode. Fetched by market, so changing a filter needs no new request. */
-export function useMarketListings(mode: ListingSourceKind, market: string) {
-  return useQuery({
-    queryKey: ['listings', mode, market],
-    queryFn: () => searchListings(mode, market),
-    staleTime: 5 * 60_000,
-  });
+/** The query for all listings at a place in one mode, shared by the screens and the assistant. */
+export function placeListingsQuery(mode: ListingSourceKind, place: SearchPlace) {
+  return queryOptions({ queryKey: ['listings', mode, placeKey(place)], queryFn: () => searchListings(mode, place), staleTime: 5 * 60_000 });
 }
 
-export function useMarketRentals(mode: ListingSourceKind, market: string) {
+/** All listings at a place in one mode. Fetched by place, so changing a filter needs no new request. */
+export function usePlaceListings(mode: ListingSourceKind, place: SearchPlace) {
+  return useQuery(placeListingsQuery(mode, place));
+}
+
+export function usePlaceRentals(mode: ListingSourceKind, place: SearchPlace) {
   return useQuery({
-    queryKey: ['rentals', mode, market],
-    queryFn: () => searchRentals(mode, market),
+    queryKey: ['rentals', mode, placeKey(place)],
+    queryFn: () => searchRentals(mode, place),
     staleTime: 5 * 60_000,
   });
 }
@@ -213,7 +257,7 @@ const NO_LISTINGS: readonly Listing[] = [];
 
 export function useListingSearch(mode: ListingSourceKind, filters: ListingFilters): ListingSearch {
   const rates = useSettings((s) => s.fxRates);
-  const query = useMarketListings(mode, filters.market);
+  const query = usePlaceListings(mode, filters.place);
   const result = useMemo(
     () => (query.data ? filterListings(query.data, filters, rates) : { items: [], missingRates: [] }),
     [query.data, filters, rates],

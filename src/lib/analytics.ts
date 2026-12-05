@@ -31,6 +31,7 @@ export type AnalyticsEvent =
   | 'assistant_request'
   | 'listing_saved'
   | 'preference_changed'
+  | 'place_changed'
   | 'listing_source_changed'
   | 'similar_homes_opened'
   | 'more_homes_opened'

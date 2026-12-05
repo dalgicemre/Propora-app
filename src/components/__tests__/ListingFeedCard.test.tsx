@@ -1,3 +1,4 @@
+import { TEST_PLACE as SOFIA } from '@/features/listings/places';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { ListingFeedCard } from '@/components/discover/ListingFeedCard';
@@ -8,7 +9,7 @@ import { i18n } from '@/i18n';
 
 const [floor3] = SOFIA_REFERENCE_LISTINGS;
 const madeUp = SOFIA_DEMO_LISTINGS.find((l) => l.externalId === 'sofia-001')!;
-const criteria = { ...defaultFilters('sofia'), parking: 'preferred' as const };
+const criteria = { ...defaultFilters(SOFIA), parking: 'preferred' as const };
 
 beforeAll(async () => {
   await i18n.changeLanguage('tr');

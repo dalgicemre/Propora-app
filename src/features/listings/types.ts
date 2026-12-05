@@ -5,6 +5,8 @@
  */
 import type { DecimalString, IsoDate, IsoDateTime, PropertyType } from '@/domain/types';
 
+import type { SearchPlace } from './places';
+
 /**
  * Live sources are read from the source when the user searches. Every other
  * listing is `demo`: made-up test listings, or a fixed example copy of real
@@ -149,7 +151,8 @@ export interface RoomRequest {
 }
 
 export interface ListingFilters {
-  readonly market: string;
+  /** Where to search: any city or country (see places.ts). */
+  readonly place: SearchPlace;
   readonly propertyType?: PropertyType;
   /** Currency the price range is entered in. Listings in other currencies are converted with the user's rates. */
   readonly currency: string;

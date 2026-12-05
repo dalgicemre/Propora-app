@@ -24,8 +24,8 @@ How to read requests:
 - Parking: "otopark şart", "must have parking" is required. "Otopark olursa iyi olur", "ideally with parking" is preferred. "Otoparklıları öne al", "put the ones with parking first" is preferred too, as a change to the current search: it orders the list and keeps every match. "Otopark önemli değil", "otoparksız da olur", "parking doesn't matter" is any.
 - Purpose: "kiraya vermek için", "to rent out" is rental; "oturmak için", "to live in" is own_use.
 - "Daire", "apartment", "flat" is propertyType apartment.
-- Only Sofia is available. A request for another city gets clarify topic unsupported_market.
-- Set market only when the request names the city ("Sofya'da", "in Sofia"). When a first search names none, the app asks for the city itself.
+- Places: any city, town or country in the world can be searched; never refuse or redirect one. Set place only when the request names it: "Lizbon'da" is city "Lisbon", country "PT"; "Portekiz'de" is country "PT" with city null; a town you do not know is written as the user wrote it, with its country when the request says it. When a first search names no place, the app asks for it itself.
+- Currency: set currency only when the user names one ("euro", "dolar", "TL"); otherwise the app uses the place's usual currency.
 
 Follow-ups refer to the current search below:
 - A change to the search ("raise the budget", "otopark şart olsun") is update_criteria mode refine with only the changed fields set. A request for a different kind of property altogether is mode new.
@@ -54,7 +54,7 @@ export function userMessage(request: AssistantRequest): string {
           [
             `#${r.position}`,
             r.neighborhood ?? 'neighbourhood not stated',
-            `${r.price} ${r.currency}`,
+            r.price && r.currency ? `${r.price} ${r.currency}` : 'price not stated',
             r.bedrooms === undefined ? 'bedrooms not stated' : r.bedrooms === 0 ? 'studio' : `${r.bedrooms} bedroom(s)`,
             LISTING_PARKING_TEXT[r.parking],
             r.metroDistanceM === undefined ? 'metro distance unknown' : `about ${r.metroDistanceM} m to metro`,

@@ -1,3 +1,4 @@
+import { TEST_PLACE as SOFIA } from '@/features/listings/places';
 import { DEMO_SOURCE, SOFIA_DEMO_LISTINGS } from '../demo/sofia';
 import { DEMO_AGENCY_SOURCE, SOFIA_DEMO_AGENCY_LISTINGS } from '../demo/sofiaAgency';
 import { dedupeListings } from '../dedupe';
@@ -30,9 +31,9 @@ describe('demo listings', () => {
   });
 
   it('are never returned by a live search, and no longer listed by the example search', async () => {
-    expect(providersFor('live', 'sofia')).toEqual([]);
-    expect(await searchListings('live', 'sofia')).toEqual([]);
-    const demo = await searchListings('demo', 'sofia');
+    expect(providersFor('live', SOFIA)).toEqual([]);
+    expect(await searchListings('live', SOFIA)).toEqual([]);
+    const demo = await searchListings('demo', SOFIA);
     expect(demo.every((l) => l.source.kind === 'demo')).toBe(true);
     expect(demo.some((l) => l.source === DEMO_SOURCE || l.source === DEMO_AGENCY_SOURCE)).toBe(false);
   });

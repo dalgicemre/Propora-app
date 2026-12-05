@@ -18,6 +18,7 @@
 import { D, fxRateBetween, type Decimal, type FxRate } from '@/lib/finance';
 
 import { metroBand, nearestMetro } from './metro/distance';
+import { isInPlace } from './places';
 import type { BedroomOption, Listing, ListingFilters, ListingSearchResult } from './types';
 
 export function hasConfirmedParking(l: Listing): boolean {
@@ -67,7 +68,7 @@ export function filterListings(
   const priced: { listing: Listing; price: Decimal }[] = [];
 
   for (const l of listings) {
-    if (l.market !== filters.market) continue;
+    if (!isInPlace(l, filters.place)) continue;
     if (filters.propertyType && l.propertyType !== filters.propertyType) continue;
     if (filters.parking === 'required' && !hasConfirmedParking(l)) continue;
     if (!matchesBedrooms(l, filters.bedrooms)) continue;

@@ -13,15 +13,15 @@
 import type { PropertyType } from '@/domain/types';
 import { D } from '@/lib/finance';
 
-import { MARKETS } from './markets';
+import { findPlace } from './places';
 import { BEDROOM_OPTIONS, type BedroomOption, type ListingFilters } from './types';
 
-export type QueryFacet = 'market' | 'propertyType' | 'price' | 'currency' | 'bedrooms' | 'parking' | 'purpose';
+export type QueryFacet = 'place' | 'propertyType' | 'price' | 'currency' | 'bedrooms' | 'parking' | 'purpose';
 
 export type InferredFilters = Partial<
   Pick<
     ListingFilters,
-    'market' | 'propertyType' | 'currency' | 'minPrice' | 'maxPrice' | 'bedrooms' | 'parking' | 'purpose' | 'roomRequest'
+    'place' | 'propertyType' | 'currency' | 'minPrice' | 'maxPrice' | 'bedrooms' | 'parking' | 'purpose' | 'roomRequest'
   >
 >;
 
@@ -40,13 +40,6 @@ export interface ParsedListingQuery {
 }
 
 // --- Vocabulary ---------------------------------------------------------------
-
-const MARKET_ALIASES: Readonly<Record<string, string>> = {
-  sofia: 'sofia',
-  sofya: 'sofia',
-  sofiya: 'sofia',
-  'софия': 'sofia',
-};
 
 const CURRENCY_WORDS: Readonly<Record<string, string>> = {
   '€': 'EUR',
@@ -569,9 +562,6 @@ export function parseListingQuery(text: string): ParsedListingQuery {
     const w = wordAt(tokens, i);
     if (w === undefined) continue;
 
-    const market = MARKET_ALIASES[w];
-    if (market && MARKETS.some((mk) => mk.id === market)) filters.market ??= market;
-
     const type = TYPE_WORDS[w];
     if (type) filters.propertyType ??= type;
 
@@ -611,8 +601,12 @@ export function parseListingQuery(text: string): ParsedListingQuery {
 
   const bareAmount = readPrices(tokens, used, filters);
 
+  // Any city or country, not only places with listings: whether a source covers it is said on screen.
+  const place = findPlace(text);
+  if (place) filters.place = place.place;
+
   const understood: QueryFacet[] = [];
-  if (filters.market) understood.push('market');
+  if (filters.place) understood.push('place');
   if (filters.propertyType) understood.push('propertyType');
   if (filters.minPrice || filters.maxPrice) understood.push('price');
   else if (filters.currency) understood.push('currency');

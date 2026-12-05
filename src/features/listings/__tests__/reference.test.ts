@@ -1,12 +1,13 @@
+import { TEST_PLACE as SOFIA } from '@/features/listings/places';
 import { dedupeListings } from '../dedupe';
 import { REFERENCE_SOURCE, SOFIA_REFERENCE_LISTINGS } from '../demo/sofiaReference';
 import { getListing, searchListings } from '../providers';
 
 describe('the fixed example selection', () => {
   it('is what the example search lists, and only that', async () => {
-    const demo = await searchListings('demo', 'sofia');
+    const demo = await searchListings('demo', SOFIA);
     expect(demo.map((l) => l.externalId)).toEqual(['AD91534BG', 'AD91533BG', 'AD89431BG', 'AD89424BG']);
-    expect(await searchListings('demo', 'plovdiv')).toEqual([]);
+    expect(await searchListings('demo', { city: 'Plovdiv', country: 'BG' })).toEqual([]);
   });
 
   it('is labelled as a fixed copy that is not live', () => {

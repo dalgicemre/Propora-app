@@ -10,9 +10,11 @@
  * ve birinciyle karşılaştır") or to the selected one ("Bunun kira tahmini …").
  *
  * When a request could mean two things that give different results, it asks
- * (room counts, a lone price on a change). A first search that names no city
- * asks for the city alone (`askForCity`). Otherwise it acts.
+ * (room counts, a lone price on a change). A first search that names no place
+ * asks for the place alone (`askForCity`). Any city or country is a place to
+ * search; whether a source covers it is said with the results. Otherwise it acts.
  */
+import type { SearchPlace } from '@/features/listings/places';
 import { parseListingQuery, type InferredFilters, type ParsedListingQuery } from '@/features/listings/query';
 import type { ListingFilters, ListingSort } from '@/features/listings/types';
 
@@ -236,7 +238,7 @@ function sortRequest(ws: readonly string[]): ListingSort | undefined {
 
 function toPatch(f: InferredFilters): CriteriaPatch {
   const patch: { -readonly [K in keyof CriteriaPatch]: CriteriaPatch[K] } = {};
-  if (f.market === 'sofia') patch.market = 'sofia';
+  if (f.place) patch.place = { ...f.place };
   if (f.propertyType && f.propertyType !== 'other') patch.propertyType = f.propertyType;
   if (f.currency && /^[A-Z]{3}$/.test(f.currency)) patch.currency = f.currency;
   if (f.minPrice) patch.minPrice = f.minPrice;
@@ -248,12 +250,9 @@ function toPatch(f: InferredFilters): CriteriaPatch {
   return patch;
 }
 
-/** A city name the app does not search yet ("İstanbul'da", "in Plovdiv"). */
-const OTHER_CITIES = ['istanbul', 'ankara', 'izmir', 'antalya', 'plovdiv', 'varna', 'burgas', 'london', 'dubai', 'berlin', 'lisbon', 'athens'];
-
 function criteriaActions(parsed: ParsedListingQuery, ws: readonly string[], ctx: InterpretContext): AssistantAction[] {
   const patch = toPatch(parsed.filters);
-  const startsSearch = ws.some((w) => SEARCH_VERBS.has(w)) && (!!patch.propertyType || !!patch.market || parsed.understood.length >= 2);
+  const startsSearch = ws.some((w) => SEARCH_VERBS.has(w)) && (!!patch.propertyType || !!patch.place || parsed.understood.length >= 2);
   const mode: 'new' | 'refine' = startsSearch || !ctx.hasSearch ? 'new' : 'refine';
 
   if (parsed.ambiguousRooms !== undefined) {
@@ -350,11 +349,7 @@ function refActions(
 
 export function interpretLocally(utterance: string, ctx: InterpretContext): AssistantPlan {
   const ws = words(utterance);
-  const otherCity = OTHER_CITIES.find((c) => ws.some((w) => w.startsWith(c)));
   const parsed = parseListingQuery(utterance);
-  if (otherCity && !parsed.filters.market) {
-    return { actions: [{ type: 'clarify', topic: 'unsupported_market', choices: [] }] };
-  }
 
   const { actions: refActionList, bareRef } = refActions(ws, ctx);
   // "Which one?" is asked on its own, before anything else in the request is done.
@@ -375,18 +370,19 @@ export function interpretLocally(utterance: string, ctx: InterpretContext): Assi
 
 function finish(plan: AssistantPlan, ctx: InterpretContext): AssistantPlan {
   const accepted = acceptPlan(plan, { resultCount: ctx.resultCount, hasSelection: ctx.hasSelection });
-  return accepted.ok ? askForCity(accepted.plan, ctx.hasSearch) : { actions: [{ type: 'clarify', topic: 'not_understood', choices: [] }] };
+  return accepted.ok ? askForCity(accepted.plan, ctx.hasSearch, ctx.criteria.place) : { actions: [{ type: 'clarify', topic: 'not_understood', choices: [] }] };
 }
 
 /**
- * A first search that names no city asks for the city, and for nothing else:
- * the one ready answer carries everything else the user said, so a tap runs
- * the whole search. Applied to the AI assistant's plans too.
+ * A first search that names no place asks where, and nothing else. The one
+ * ready answer is the place on screen, with everything else the user said,
+ * so a tap runs the whole search; any other city or country can be typed or
+ * said instead. Applied to the AI assistant's plans too.
  */
-export function askForCity(plan: AssistantPlan, hasSearch: boolean): AssistantPlan {
+export function askForCity(plan: AssistantPlan, hasSearch: boolean, current: SearchPlace): AssistantPlan {
   if (hasSearch) return plan;
   const updates = plan.actions.filter((a): a is Extract<AssistantAction, { type: 'update_criteria' }> => a.type === 'update_criteria');
-  if (!updates.length || updates.some((a) => a.patch.market)) return plan;
-  const patch: CriteriaPatch = Object.assign({}, ...updates.map((a) => a.patch), { market: 'sofia' });
+  if (!updates.length || updates.some((a) => a.patch.place)) return plan;
+  const patch: CriteriaPatch = Object.assign({}, ...updates.map((a) => a.patch), { place: { ...current } });
   return { actions: [{ type: 'clarify', topic: 'city', choices: [{ mode: 'new', patch }] }] };
 }

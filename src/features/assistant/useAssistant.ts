@@ -10,15 +10,17 @@
  * made. The criteria live in the shared listing search store, so the full
  * search screen and Discover always show the same search.
  */
+import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useMemo } from 'react';
 
 import { changedPreferences } from '@/features/discover/presentation';
 import { filterListings } from '@/features/listings/filter';
-import { liveErrorCodeOf, searchListings, useMarketListings, useMarketRentals } from '@/features/listings/providers';
+import { samePlace } from '@/features/listings/places';
+import { liveErrorCodeOf, placeCoverage, placeListingsQuery, usePlaceListings, usePlaceRentals } from '@/features/listings/providers';
 import { estimateRent } from '@/features/listings/rentEvidence';
 import { useSavedListings } from '@/features/listings/saved';
-import { useListingSearchStore } from '@/features/listings/store';
+import { defaultMode, useListingSearchStore } from '@/features/listings/store';
 import type { Listing, ListingFilters, RentalListing } from '@/features/listings/types';
 import { useFormat } from '@/hooks/useFormat';
 import { useTranslation } from '@/i18n';
@@ -65,11 +67,12 @@ export interface AssistantView {
 export function useAssistant(): AssistantView {
   const { t, i18n } = useTranslation();
   const fmt = useFormat();
+  const queryClient = useQueryClient();
   const mode = useListingSearchStore((s) => s.mode);
   const criteria = useListingSearchStore((s) => s.filters);
   const rates = useSettings((s) => s.fxRates);
-  const listings = useMarketListings(mode, criteria.market);
-  const rentals = useMarketRentals(mode, criteria.market);
+  const listings = usePlaceListings(mode, criteria.place);
+  const rentals = usePlaceRentals(mode, criteria.place);
   const shownCount = useAssistantStore((s) => s.shown);
   const all = listings.data ?? NO_LISTINGS;
 
@@ -77,25 +80,25 @@ export function useAssistant(): AssistantView {
   const shown = useMemo(() => search.items.slice(0, shownCount), [search.items, shownCount]);
 
   /** Runs a checked plan and writes the reply. */
-  const run = (
+  const run = async (
     plan: AssistantPlan,
     meta: { readonly interpreter?: Interpreter; readonly fallbackReason?: string },
     listingsNow: readonly Listing[],
-  ): ExecutionResult => {
+  ): Promise<ExecutionResult> => {
     const store = useAssistantStore.getState();
     const hadSearch = searchInEffect();
     const visibleIds = shown.map((l) => l.id);
-    const result = executePlan({
-      plan,
-      criteria,
-      hasSearch: hadSearch,
-      visibleIds,
-      selectedId: store.selectedId,
-      listings: listingsNow,
-      rates,
-    });
+    const input = { plan, criteria, hasSearch: hadSearch, visibleIds, selectedId: store.selectedId, listings: listingsNow, rates };
+    let result = executePlan(input);
+    // A search at another place counts that place's listings, in the mode the place has, never the old place's.
+    const moved = !samePlace(result.criteria.place, criteria.place);
+    const nextMode = moved ? defaultMode(result.criteria.place) : mode;
+    if (moved) result = executePlan({ ...input, listings: await queryClient.fetchQuery(placeListingsQuery(nextMode, result.criteria.place)) });
 
-    if (result.criteriaChanged) useListingSearchStore.getState().replaceFilters(result.criteria);
+    if (result.criteriaChanged) {
+      useListingSearchStore.getState().replaceFilters(result.criteria);
+      if (nextMode !== mode) useListingSearchStore.getState().setMode(nextMode);
+    }
     // Only a change to an earlier search is marked: on a first search every chip is new, and marking them all says nothing.
     store.setChanged(result.criteriaChanged && hadSearch ? changedPreferences(criteria, result.criteria) : []);
     if (result.searched) store.setSearched();
@@ -103,14 +106,21 @@ export function useAssistant(): AssistantView {
 
     const alreadySaved = new Set<string>();
     for (const l of result.toSave) {
-      if (useSavedListings.getState().save(l)) track('listing_saved', { mode, from: 'assistant' });
+      if (useSavedListings.getState().save(l)) track('listing_saved', { mode: nextMode, from: 'assistant' });
       else alreadySaved.add(l.id);
     }
     const outcomes = result.outcomes.map((o) => (o.kind === 'saved' ? { ...o, already: alreadySaved.has(o.item.listing.id) } : o));
 
     store.addTurn({
       role: 'assistant',
-      text: composeReply(outcomes, { t, fmt, criteria: result.criteria, results: result.results, hasResultsBefore: visibleIds.length > 0 }),
+      text: composeReply(outcomes, {
+        t,
+        fmt,
+        criteria: result.criteria,
+        results: result.results,
+        hasResultsBefore: visibleIds.length > 0,
+        noSource: placeCoverage(nextMode, result.criteria.place) === 'none',
+      }),
       interpreter: meta.interpreter,
       fallbackReason: meta.fallbackReason,
       cards: result.cards,
@@ -133,7 +143,7 @@ export function useAssistant(): AssistantView {
     store.addTurn({ role: 'user', text: utterance, input });
     store.setBusy(true);
     try {
-      const listingsNow = listings.data ?? (await searchListings(mode, criteria.market));
+      const listingsNow = listings.data ?? (await queryClient.fetchQuery(placeListingsQuery(mode, criteria.place)));
       const selected = store.selectedId ? listingsNow.find((l) => l.id === store.selectedId) : undefined;
       const ctx = { criteria, resultCount: shown.length, hasSelection: !!selected, hasSearch: searchInEffect() };
 
@@ -154,7 +164,7 @@ export function useAssistant(): AssistantView {
               turns: store.turns,
             }),
           );
-          plan = askForCity(remotePlan, ctx.hasSearch);
+          plan = askForCity(remotePlan, ctx.hasSearch, criteria.place);
           interpreter = 'ai';
         } catch (e) {
           fallbackReason = e instanceof RemoteAssistantError ? e.code : 'unavailable';
@@ -164,7 +174,7 @@ export function useAssistant(): AssistantView {
       }
       plan ??= interpretLocally(utterance, ctx);
 
-      const result = run(plan, { interpreter, fallbackReason }, listingsNow);
+      const result = await run(plan, { interpreter, fallbackReason }, listingsNow);
       // Counts and kinds only: the words of the request are never sent to analytics.
       track('assistant_request', {
         input,
@@ -174,15 +184,19 @@ export function useAssistant(): AssistantView {
         results: result.results.length,
       });
     } catch (e) {
-      // The listings could not be loaded (a live source that failed): say so, and show nothing in their place.
-      useAssistantStore.getState().addTurn({
-        role: 'assistant',
-        text: t('assistant.sourceError', { reason: t(`listings.liveError.${liveErrorCodeOf(e)}`) }),
-      });
+      sourceFailed(e);
       track('assistant_request', { input, interpreter: 'none', fallback: 'source_error', actions: '', results: 0 });
     } finally {
       useAssistantStore.getState().setBusy(false);
     }
+  };
+
+  /** The listings could not be loaded (a live source that failed): say so, and show nothing in their place. */
+  const sourceFailed = (e: unknown) => {
+    useAssistantStore.getState().addTurn({
+      role: 'assistant',
+      text: t('assistant.sourceError', { reason: t(`listings.liveError.${liveErrorCodeOf(e)}`) }),
+    });
   };
 
   /** A ready-made answer to the assistant's question: runs as given, with nothing to interpret. */
@@ -190,7 +204,10 @@ export function useAssistant(): AssistantView {
     const store = useAssistantStore.getState();
     if (store.busy) return;
     store.addTurn({ role: 'user', text: label, input: 'choice' });
-    run({ actions: [{ type: 'update_criteria', mode: choice.mode, patch: choice.patch }] }, {}, all);
+    store.setBusy(true);
+    run({ actions: [{ type: 'update_criteria', mode: choice.mode, patch: choice.patch }] }, {}, all)
+      .catch(sourceFailed)
+      .finally(() => useAssistantStore.getState().setBusy(false));
   };
 
   return {

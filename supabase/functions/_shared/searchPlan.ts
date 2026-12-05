@@ -8,8 +8,9 @@
  * refused on both sides.
  *
  * What a plan can and cannot carry:
- * - Search criteria the user stated (city, type, price range, bedrooms,
- *   parking, purpose) and a sort order.
+ * - Search criteria the user stated (place, type, price range, bedrooms,
+ *   parking, purpose) and a sort order. A place is any city or country the
+ *   user names; whether a source covers it is for the app to say.
  * - References to results by their position in the list the user saw (1 is
  *   the first), or to the listing the user selected last.
  * - Never a listing id, a listing's price, a link, a rent or a return. Those
@@ -20,7 +21,6 @@
  */
 import { z } from 'zod';
 
-export const MARKET_IDS = ['sofia'] as const;
 export const SEARCH_PROPERTY_TYPES = ['apartment', 'house', 'villa', 'commercial', 'office', 'retail', 'land'] as const;
 export const BEDROOM_VALUES = ['0', '1', '2', '3', '4+'] as const;
 export const PARKING_WISHES = ['any', 'preferred', 'required'] as const;
@@ -31,7 +31,7 @@ export const SORT_ORDERS = ['price_asc', 'price_desc', 'price_per_sqm', 'newest'
  * Bulgarian room counts (the living room is a room) or plain bedrooms.
  */
 export const ROOM_CONVENTIONS = ['tr_plus', 'bg_rooms', 'bedrooms'] as const;
-export const CLARIFY_TOPICS = ['city', 'room_count', 'budget_bound', 'which_result', 'unsupported_market', 'not_understood'] as const;
+export const CLARIFY_TOPICS = ['city', 'room_count', 'budget_bound', 'which_result', 'not_understood'] as const;
 export type ClarifyTopic = (typeof CLARIFY_TOPICS)[number];
 export const LISTING_PARKING = ['garage', 'parking_space', 'none', 'not_stated'] as const;
 
@@ -41,6 +41,21 @@ export const MAX_RESULTS = 100;
 const decimalAmount = z.string().regex(/^\d{1,12}(\.\d{1,2})?$/, 'invalid_amount');
 const currencyCode = z.string().regex(/^[A-Z]{3}$/, 'invalid_currency');
 const position = z.number().int().min(1).max(MAX_RESULTS);
+const placeText = z.string().trim().min(1).max(60);
+
+/**
+ * Where to search: a city or town, a country, or both. Any place in the
+ * world; nothing here limits the search to places with listings.
+ */
+export const placeSchema = z
+  .strictObject({
+    /** City or town: its English name when known, otherwise as the user wrote it. */
+    city: placeText.optional(),
+    /** ISO 3166-1 alpha-2. */
+    country: z.string().regex(/^[A-Z]{2}$/, 'invalid_country').optional(),
+  })
+  .refine((p) => !!p.city || !!p.country, { message: 'empty_place' });
+export type PlaceInput = z.infer<typeof placeSchema>;
 
 export const refSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('position'), position }),
@@ -59,7 +74,7 @@ export const roomRequestSchema = z.strictObject({
  * clears it.
  */
 export const criteriaPatchSchema = z.strictObject({
-  market: z.enum(MARKET_IDS).optional(),
+  place: placeSchema.optional(),
   propertyType: z.enum(SEARCH_PROPERTY_TYPES).nullable().optional(),
   currency: currencyCode.optional(),
   minPrice: decimalAmount.nullable().optional(),
@@ -73,7 +88,7 @@ export type CriteriaPatch = z.infer<typeof criteriaPatchSchema>;
 
 /** The full criteria of the current search, as the app holds them. */
 export const criteriaSchema = z.strictObject({
-  market: z.enum(MARKET_IDS),
+  place: placeSchema,
   propertyType: z.enum(SEARCH_PROPERTY_TYPES).optional(),
   currency: currencyCode,
   minPrice: decimalAmount.optional(),
@@ -109,8 +124,9 @@ export type AssistantPlan = z.infer<typeof planSchema>;
 export const visibleResultSchema = z.strictObject({
   position,
   neighborhood: z.string().max(80).optional(),
-  price: decimalAmount,
-  currency: currencyCode,
+  /** Absent when the source states no price (a link-only result). */
+  price: decimalAmount.optional(),
+  currency: currencyCode.optional(),
   bedrooms: z.number().int().min(0).max(20).optional(),
   parking: z.enum(LISTING_PARKING),
   metroDistanceM: z.number().int().min(0).max(100_000).optional(),

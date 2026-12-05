@@ -12,7 +12,7 @@ import { MODEL, userMessage, type MessagesClient } from './model.ts';
 import { planFromToolCalls, TOOLS } from './tools.ts';
 
 const criteria: AssistantRequest['criteria'] = {
-  market: 'sofia',
+  place: { city: 'Sofia', country: 'BG' },
   currency: 'EUR',
   bedrooms: [],
   parking: 'any',
@@ -34,7 +34,7 @@ function request(utterance: string, extra: Partial<AssistantRequest> = {}): Assi
 }
 
 const nullPatch = {
-  market: null,
+  place: null,
   propertyType: null,
   currency: null,
   minPrice: null,
@@ -113,7 +113,7 @@ Deno.test('the acceptance request becomes a new Sofia search with preferred park
       input: {
         ...nullPatch,
         mode: 'new',
-        market: 'sofia',
+        place: { city: 'Sofia', country: 'bg' },
         propertyType: 'apartment',
         currency: 'EUR',
         minPrice: '100000',
@@ -138,7 +138,7 @@ Deno.test('the acceptance request becomes a new Sofia search with preferred park
         type: 'update_criteria',
         mode: 'new',
         patch: {
-          market: 'sofia',
+          place: { city: 'Sofia', country: 'BG' },
           propertyType: 'apartment',
           currency: 'EUR',
           minPrice: '100000',
@@ -151,6 +151,26 @@ Deno.test('the acceptance request becomes a new Sofia search with preferred park
       },
     ],
   });
+});
+
+Deno.test('any city or country can be searched; a place is never refused', () => {
+  const ctx = { resultCount: 0, hasSelection: false };
+  const lisbon = planFromToolCalls([{ name: 'update_criteria', input: { ...nullPatch, mode: 'new', place: { city: 'Lisbon', country: 'PT' } } }], ctx);
+  assert(lisbon.ok);
+  assertEquals(lisbon.plan.actions, [{ type: 'update_criteria', mode: 'new', patch: { place: { city: 'Lisbon', country: 'PT' } } }]);
+  // A whole country, and a town the model only knows as written.
+  const portugal = planFromToolCalls([{ name: 'update_criteria', input: { ...nullPatch, mode: 'new', place: { city: null, country: 'pt' } } }], ctx);
+  assert(portugal.ok);
+  assertEquals(portugal.plan.actions, [{ type: 'update_criteria', mode: 'new', patch: { place: { country: 'PT' } } }]);
+  const town = planFromToolCalls([{ name: 'update_criteria', input: { ...nullPatch, mode: 'new', place: { city: ' Kazanlak ', country: null } } }], ctx);
+  assert(town.ok);
+  assertEquals(town.plan.actions, [{ type: 'update_criteria', mode: 'new', patch: { place: { city: 'Kazanlak' } } }]);
+  // An empty place sets nothing.
+  const empty = planFromToolCalls([{ name: 'update_criteria', input: { ...nullPatch, mode: 'refine', place: { city: ' ', country: null }, maxPrice: '1' } }], ctx);
+  assert(empty.ok);
+  assertEquals(empty.plan.actions, [{ type: 'update_criteria', mode: 'refine', patch: { maxPrice: '1' } }]);
+  // The tools say nothing about one city being the only one.
+  assert(!JSON.stringify(TOOLS).includes('Sofia'));
 });
 
 Deno.test('the request sent to the model', async () => {
@@ -247,6 +267,11 @@ Deno.test('malformed or invented values are refused', () => {
   assertEquals(withId.ok, false);
   const withUrl = planFromToolCalls([{ name: 'analyze', input: { ref: { ...position(1), url: 'https://example.com' } } }], ctx);
   assertEquals(withUrl.ok, false);
+  // A country that is not a two-letter code.
+  assertEquals(
+    planFromToolCalls([{ name: 'update_criteria', input: { ...nullPatch, mode: 'new', place: { city: null, country: 'Portugal' } } }], ctx).ok,
+    false,
+  );
   // A tool the app does not have.
   assertEquals(planFromToolCalls([{ name: 'delete_listing', input: {} }], ctx), { ok: false, error: 'invalid_plan', detail: 'unknown_tool' });
   // A clarify call alongside another action.

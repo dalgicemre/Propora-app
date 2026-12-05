@@ -8,6 +8,7 @@
  * "the second one" is always the second card on the screen.
  */
 import { filterListings } from '@/features/listings/filter';
+import { currencyForPlace, normalizePlace } from '@/features/listings/places';
 import { defaultFilters } from '@/features/listings/store';
 import type { Listing, ListingFilters } from '@/features/listings/types';
 import type { FxRate } from '@/lib/finance';
@@ -58,11 +59,21 @@ export interface ExecutionResult {
   readonly outcomes: readonly Outcome[];
 }
 
-/** Applies a criteria patch. `new` starts from the market defaults; `refine` changes only what the patch names. */
+/**
+ * Applies a criteria patch. `new` starts from the place's defaults; `refine`
+ * changes only what the patch names. A new place without a price range
+ * prices in that place's usual currency; with a range, the range keeps the
+ * currency the user said it in.
+ */
 export function applyPatch(base: ListingFilters, mode: 'new' | 'refine', patch: CriteriaPatch): ListingFilters {
-  const start: ListingFilters = mode === 'new' ? defaultFilters(patch.market ?? base.market) : base;
+  const start: ListingFilters = mode === 'new' ? defaultFilters(patch.place ?? base.place, base.currency) : base;
   const next: { -readonly [K in keyof ListingFilters]: ListingFilters[K] } = { ...start };
-  if (patch.market) next.market = patch.market;
+  if (patch.place) {
+    const place = normalizePlace(patch.place);
+    next.place = place;
+    const ranged = !!(next.minPrice || next.maxPrice || patch.minPrice || patch.maxPrice);
+    if (mode === 'refine' && !ranged) next.currency = currencyForPlace(place) ?? next.currency;
+  }
   if (patch.currency) next.currency = patch.currency;
   if (patch.propertyType !== undefined) next.propertyType = patch.propertyType ?? undefined;
   if (patch.minPrice !== undefined) next.minPrice = patch.minPrice ?? undefined;

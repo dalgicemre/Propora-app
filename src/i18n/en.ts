@@ -536,6 +536,31 @@ export const en = {
       liveTitle: 'Live listings',
       liveBody: '{{source}} · as of {{date}}',
     },
+    place: {
+      a11y: 'Location: {{place}}. Tap to change.',
+      title: 'Where are you looking?',
+      inputLabel: 'City or country',
+      placeholder: 'e.g. Lisbon, Portugal, Kazanlak',
+      withListings: 'Places we can show listings for',
+      anywhere: 'You can search anywhere in the world. Where no source is connected we never make up listings; we say so plainly.',
+      searchTyped: 'Search “{{text}}”',
+      typedHint: 'Not in the list: searched as you wrote it',
+      current: 'Current location',
+      close: 'Close',
+      coverage: {
+        live: 'Live listings',
+        example: 'Example selection',
+        none: 'No source yet',
+      },
+    },
+    noSource: {
+      title: 'No listing source is connected for {{place}} yet',
+      body: '{{appName}} shows only listings from connected sources; it never makes up listings, prices or photos to fill a gap. Your criteria are kept.',
+      where: 'Places with listings right now: {{places}}.',
+      change: 'Choose another place',
+      openExample: 'Open the {{place}} example selection',
+      openLive: 'See listings in {{place}}',
+    },
     live: {
       errorTitle: 'Live listings cannot be loaded right now',
       errorBody: '{{reason}} Your search is kept. The example selection only appears if you open it, separately.',
@@ -780,6 +805,7 @@ export const en = {
       parkingAllUnknown: 'None of them states parking, so your parking preference did not change the order.',
       parkingRequired: 'Only listings that state a garage or parking space are shown.',
       noResults: 'Nothing matches. Try a wider price range or fewer conditions.',
+      noSource: 'No listing source is connected for {{place}} yet, so I can’t show homes there. I kept your criteria; I never make up listings, prices or photos.',
       sortedMetro:
         'Sorted by straight-line distance to the nearest metro station, in bands: within 500 m, 1 km, 2 km, then further. {{withLocation}} of {{count}} listings state a location; the rest are last, with distance unknown.',
       sortedMetroParking: 'Within each band, confirmed parking comes first.',
@@ -797,12 +823,11 @@ export const en = {
       anyBedrooms: 'any number of bedrooms',
     },
     clarify: {
-      city: 'Which city are you searching in? Search covers Sofia for now.',
+      city: 'Which city or country are you searching in? Type it or say it.',
       room_count: 'Do you mean bedrooms, or rooms including the living room? The results differ.',
       budget_bound: 'Should that be the highest or the lowest price?',
       which_result: 'Which result do you mean? For example, say “the second one”. The numbers match the list below.',
       noResultsYet: 'There are no results to choose from yet. Start with a search, for example “1+1 in Sofia under €150,000”.',
-      unsupported_market: 'Property search covers Sofia for now. Other cities will follow.',
       not_understood:
         'I could not read a search or an action from that. You can name a city, budget, rooms and parking, or say for example “save the second one”.',
     },
@@ -893,12 +918,6 @@ export const en = {
       open: 'Open #{{position}}',
     },
   },
-  markets: {
-    sofia: 'Sofia',
-    in: {
-      sofia: 'in Sofia',
-    },
-  },
   listings: {
     title: 'Properties for sale',
     modeLabel: 'Listing source',
@@ -908,7 +927,7 @@ export const en = {
     demoBanner: 'Demo listings are made up for trying the app. They are not real properties for sale and have no original listing.',
     liveNotConnectedTitle: 'No live listings source yet',
     liveNotConnectedBody:
-      'Real listings for {{market}} need a licensed source that allows them to be shown in {{appName}}. None is connected yet. Until then, you can try the search with demo listings.',
+      'Real listings for {{place}} need a licensed source that allows them to be shown in {{appName}}. None is connected yet. Until then, you can try the search with demo listings.',
     showDemo: 'Try demo listings',
     describeTitle: 'Or describe it in your own words',
     queryLabel: 'Describe what you are looking for',
@@ -963,10 +982,8 @@ export const en = {
     },
     missingRate: 'No exchange rate for {{pairs}}, so listings priced in another currency are hidden. Add a rate to include them.',
     addRate: 'Add exchange rate',
-    noMarketTitle: 'No property search for {{country}} yet',
-    noMarketBody: 'Property search starts with Sofia. You can still analyze a property in {{country}} by entering its details yourself.',
+    noSourceAnalyze: 'You can still analyze a home in {{place}} by entering its details yourself.',
     analyzeManually: 'Analyze a property manually',
-    searchPilot: 'Search properties in Sofia',
     compareSaved: 'Compare saved properties',
     pricePerSqm: '{{value}}/m²',
     area: '{{value}} m²',

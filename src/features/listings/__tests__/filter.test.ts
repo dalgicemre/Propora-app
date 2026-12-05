@@ -1,3 +1,4 @@
+import { TEST_PLACE as SOFIA } from '@/features/listings/places';
 import type { FxRate } from '@/lib/finance';
 
 import { SOFIA_DEMO_LISTINGS } from '../demo/sofia';
@@ -7,7 +8,7 @@ import { defaultFilters } from '../store';
 import type { Listing, ListingFilters } from '../types';
 
 const pilot: ListingFilters = {
-  ...defaultFilters('sofia'),
+  ...defaultFilters(SOFIA),
   propertyType: 'apartment',
   minPrice: '100000',
   maxPrice: '150000',
@@ -49,15 +50,15 @@ describe('listing filters', () => {
 
   it('matches the pilot search typed in plain language', () => {
     const q = parseListingQuery('Apartments for sale in Sofia, €100,000–€150,000, with one or two bedrooms and parking.');
-    const typed = filterListings(SOFIA_DEMO_LISTINGS, { ...defaultFilters('sofia'), ...q.filters }, []);
+    const typed = filterListings(SOFIA_DEMO_LISTINGS, { ...defaultFilters(SOFIA), ...q.filters }, []);
     expect(ids(typed.items)).toEqual(ids(filterListings(SOFIA_DEMO_LISTINGS, pilot, []).items));
   });
 
   it('treats 4+ as four bedrooms or more, and leaves out listings without a bedroom count', () => {
-    const { items } = filterListings(SOFIA_DEMO_LISTINGS, { ...defaultFilters('sofia'), bedrooms: ['4+'] }, []);
+    const { items } = filterListings(SOFIA_DEMO_LISTINGS, { ...defaultFilters(SOFIA), bedrooms: ['4+'] }, []);
     expect(items.length).toBeGreaterThan(0);
     for (const l of items) expect(l.bedrooms).toBeGreaterThanOrEqual(4);
-    const anyBedrooms = filterListings(SOFIA_DEMO_LISTINGS, { ...defaultFilters('sofia'), bedrooms: ['1'] }, []);
+    const anyBedrooms = filterListings(SOFIA_DEMO_LISTINGS, { ...defaultFilters(SOFIA), bedrooms: ['1'] }, []);
     expect(ids(anyBedrooms.items)).not.toContain('sofia-023'); // office, no bedrooms stated
   });
 
@@ -78,20 +79,20 @@ describe('listing filters', () => {
   });
 
   it('ignores empty or invalid price limits', () => {
-    const r = filterListings(SOFIA_DEMO_LISTINGS, { ...defaultFilters('sofia'), minPrice: '', maxPrice: 'abc' }, []);
+    const r = filterListings(SOFIA_DEMO_LISTINGS, { ...defaultFilters(SOFIA), minPrice: '', maxPrice: 'abc' }, []);
     expect(r.items).toHaveLength(SOFIA_DEMO_LISTINGS.length);
   });
 
   it('sorts by price per m² and by newest', () => {
-    const byArea = filterListings(SOFIA_DEMO_LISTINGS, { ...defaultFilters('sofia'), propertyType: 'apartment', sort: 'price_per_sqm' }, []);
+    const byArea = filterListings(SOFIA_DEMO_LISTINGS, { ...defaultFilters(SOFIA), propertyType: 'apartment', sort: 'price_per_sqm' }, []);
     const values = byArea.items.map((l) => pricePerSqm(l)!.toNumber());
     expect(values).toEqual([...values].sort((a, b) => a - b));
-    const newest = filterListings(SOFIA_DEMO_LISTINGS, { ...defaultFilters('sofia'), sort: 'newest' }, []);
+    const newest = filterListings(SOFIA_DEMO_LISTINGS, { ...defaultFilters(SOFIA), sort: 'newest' }, []);
     const dates = newest.items.map((l) => l.listedOn ?? '');
     expect(dates).toEqual([...dates].sort().reverse());
   });
 
   it('only returns listings from the selected market', () => {
-    expect(filterListings(SOFIA_DEMO_LISTINGS, { ...pilot, market: 'lisbon' }, []).items).toEqual([]);
+    expect(filterListings(SOFIA_DEMO_LISTINGS, { ...pilot, place: { city: 'Lisbon', country: 'PT' } }, []).items).toEqual([]);
   });
 });

@@ -533,6 +533,31 @@ export const tr: Translation = {
       liveTitle: 'Canlı ilanlar',
       liveBody: '{{source}} · {{date}} itibarıyla',
     },
+    place: {
+      a11y: 'Konum: {{place}}. Değiştirmek için dokun.',
+      title: 'Nerede arıyorsun?',
+      inputLabel: 'Şehir veya ülke',
+      placeholder: 'Örn. Lizbon, Portekiz, Kazanlak',
+      withListings: 'İlan gösterebildiğimiz yerler',
+      anywhere: 'Dünyanın her yerini arayabilirsin. Kaynak bağlı olmayan bir yerde ilan uydurmayız; bunu açıkça söyleriz.',
+      searchTyped: '“{{text}}” ara',
+      typedHint: 'Listede yoksa yazdığın gibi aranır',
+      current: 'Şu anki konum',
+      close: 'Kapat',
+      coverage: {
+        live: 'Canlı ilanlar',
+        example: 'Örnek seçki',
+        none: 'Henüz kaynak yok',
+      },
+    },
+    noSource: {
+      title: '{{place}} için bağlı bir ilan kaynağı yok',
+      body: '{{appName}} yalnızca bağlı kaynaklardaki ilanları gösterir; boşluğu doldurmak için ilan, fiyat ya da fotoğraf uydurmaz. Ölçütlerin saklandı.',
+      where: 'Şu an ilan gösterebildiğimiz yerler: {{places}}.',
+      change: 'Başka bir yer seç',
+      openExample: '{{place}} örnek seçkisini aç',
+      openLive: '{{place}} ilanlarına bak',
+    },
     live: {
       errorTitle: 'Canlı ilanlar şu anda yüklenemiyor',
       errorBody: '{{reason}} Araman saklanıyor. Örnek seçki yalnızca sen açarsan, ayrı olarak görünür.',
@@ -777,6 +802,7 @@ export const tr: Translation = {
       parkingAllUnknown: 'Hiçbirinde otopark bilgisi yok; otopark tercihin sırayı değiştirmedi.',
       parkingRequired: 'Yalnızca garaj veya otopark yeri belirtilen ilanlar gösteriliyor.',
       noResults: 'Uyan ilan yok. Aşağıdaki öneriyle ya da bir ölçütü değiştirerek yeniden dene.',
+      noSource: '{{place}} için henüz bağlı bir ilan kaynağı yok, bu yüzden orada ev gösteremiyorum. Ölçütlerini sakladım; ilan, fiyat ya da fotoğraf uydurmam.',
       sortedMetro:
         'En yakın metro istasyonuna kuş uçuşu uzaklığa göre, kuşaklar hâlinde sıralandı: 500 m, 1 km, 2 km içinde, sonra daha uzak. {{count}} ilanın {{withLocation}} tanesi konum belirtiyor; diğerleri uzaklık bilinmiyor olarak en sonda.',
       sortedMetroParking: 'Her kuşakta otoparkı belirtilenler önce geliyor.',
@@ -794,12 +820,11 @@ export const tr: Translation = {
       anyBedrooms: 'yatak odası sayısı fark etmez',
     },
     clarify: {
-      city: 'Hangi şehirde arıyorsun? Şimdilik Sofya’da arama yapabiliyorum.',
+      city: 'Hangi şehirde ya da ülkede arıyorsun? Yazabilir ya da söyleyebilirsin.',
       room_count: 'Yatak odası sayısını mı, salon dahil oda sayısını mı kastediyorsun? Sonuçlar farklı olur.',
       budget_bound: 'Bu tutar en yüksek fiyat mı, en düşük fiyat mı olsun?',
       which_result: 'Hangi ilanı kastediyorsun? Örneğin “ikinciyi” de. Numaralar aşağıdaki listeyle aynı.',
       noResultsYet: 'Henüz seçilecek bir sonuç yok. Bir aramayla başla, örneğin “Sofya’da 150 bin euro altı 1+1”.',
-      unsupported_market: 'Mülk araması şimdilik Sofya’yı kapsıyor. Diğer şehirler ardından gelecek.',
       not_understood:
         'Bundan bir arama ya da işlem çıkaramadım. Şehir, bütçe, oda sayısı ve otopark söyleyebilir ya da örneğin “ikinciyi kaydet” diyebilirsin.',
     },
@@ -890,12 +915,6 @@ export const tr: Translation = {
       open: '#{{position}} aç',
     },
   },
-  markets: {
-    sofia: 'Sofya',
-    in: {
-      sofia: 'Sofya’da',
-    },
-  },
   listings: {
     title: 'Satılık mülkler',
     modeLabel: 'İlan kaynağı',
@@ -905,7 +924,7 @@ export const tr: Translation = {
     demoBanner: 'Örnek ilanlar uygulamayı denemek için uydurulmuştur. Gerçek satılık mülkler değildir ve asıl ilanları yoktur.',
     liveNotConnectedTitle: 'Henüz gerçek ilan kaynağı yok',
     liveNotConnectedBody:
-      '{{market}} için gerçek ilanlar, {{appName}} içinde gösterilmesine izin veren lisanslı bir kaynak gerektirir. Henüz bağlı bir kaynak yok. O zamana kadar aramayı örnek ilanlarla deneyebilirsiniz.',
+      '{{place}} için gerçek ilanlar, {{appName}} içinde gösterilmesine izin veren lisanslı bir kaynak gerektirir. Henüz bağlı bir kaynak yok. O zamana kadar aramayı örnek ilanlarla deneyebilirsiniz.',
     showDemo: 'Örnek ilanları dene',
     describeTitle: 'Ya da kendi cümlenizle anlatın',
     queryLabel: 'Ne aradığınızı yazın',
@@ -960,10 +979,8 @@ export const tr: Translation = {
     },
     missingRate: '{{pairs}} için döviz kuru yok; bu yüzden başka para birimindeki ilanlar gizlendi. Dahil etmek için kur ekleyin.',
     addRate: 'Döviz kuru ekle',
-    noMarketTitle: '{{country}} için henüz mülk araması yok',
-    noMarketBody: 'Mülk araması Sofya ile başlıyor. {{country}} içindeki bir mülkü bilgilerini kendiniz girerek yine de analiz edebilirsiniz.',
+    noSourceAnalyze: 'Buradaki bir evi, bilgilerini kendin girerek yine de analiz edebilirsin.',
     analyzeManually: 'Mülkü elle analiz et',
-    searchPilot: 'Sofya’da mülk ara',
     compareSaved: 'Kayıtlı mülkleri karşılaştır',
     pricePerSqm: '{{value}}/m²',
     area: '{{value}} m²',

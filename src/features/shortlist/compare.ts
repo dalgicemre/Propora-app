@@ -16,7 +16,8 @@ export interface ReportHome {
   readonly letter: Letter;
   readonly title: string;
   readonly neighborhood?: string;
-  readonly market?: string;
+  readonly city?: string;
+  readonly country?: string;
   readonly price: string;
   readonly currency: string;
   readonly areaSqm?: string;
@@ -46,7 +47,8 @@ export function reportHome(letter: Letter, saved: SavedListing, listing: Listing
       letter,
       title: listing.title,
       neighborhood: listing.neighborhood,
-      market: listing.market,
+      city: listing.city,
+      country: listing.country,
       price: listing.price,
       currency: listing.currency,
       areaSqm: listing.areaSqm,
@@ -71,7 +73,8 @@ export function reportHome(letter: Letter, saved: SavedListing, listing: Listing
     letter,
     title: saved.title,
     neighborhood: saved.neighborhood,
-    market: saved.market,
+    city: saved.city,
+    country: saved.country,
     price: saved.price,
     currency: saved.currency,
     areaSqm: saved.areaSqm,

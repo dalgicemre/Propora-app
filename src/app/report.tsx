@@ -28,7 +28,7 @@ import { track } from '@/lib/analytics';
 import { useTheme } from '@/theme/ThemeProvider';
 
 function HomeHeading({ home }: { readonly home: ReportHome }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const fmt = useFormat();
   const { colors, radii, spacing } = useTheme();
   return (
@@ -50,7 +50,7 @@ function HomeHeading({ home }: { readonly home: ReportHome }) {
       </View>
       <Text variant="figureM">{fmt.money(home.price, home.currency, { wholeUnits: true })}</Text>
       <Text variant="subhead" weight="medium" numberOfLines={2}>
-        {[placeOf(home, t), home.building].filter(Boolean).join(' · ')}
+        {[placeOf(home, i18n.language === 'tr' ? 'tr' : 'en', fmt.locale), home.building].filter(Boolean).join(' · ')}
       </Text>
     </View>
   );

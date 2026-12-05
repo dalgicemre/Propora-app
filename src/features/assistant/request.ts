@@ -16,7 +16,7 @@ const TEXT_LIMIT = 500;
 
 export function toSearchCriteria(f: ListingFilters): SearchCriteria {
   return {
-    market: f.market as SearchCriteria['market'],
+    place: { ...f.place },
     propertyType: f.propertyType as SearchCriteria['propertyType'],
     currency: f.currency,
     minPrice: f.minPrice,

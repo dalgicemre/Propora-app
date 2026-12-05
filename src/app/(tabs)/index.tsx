@@ -30,23 +30,23 @@ import { ListingFeedCard } from '@/components/discover/ListingFeedCard';
 import { ListingGrid } from '@/components/discover/ListingGrid';
 import { PHOTO_ASPECT } from '@/components/discover/ListingPhoto';
 import { PreferenceChips, type CriteriaEditor } from '@/components/discover/PreferenceChips';
+import { PlaceSheet } from '@/components/discover/PlaceSheet';
 import { PreferenceSheet } from '@/components/discover/PreferenceSheet';
 import { Button, EmptyState, Icon, Screen, Text } from '@/components/ui';
-import { countryName } from '@/domain/reference';
 import { useAssistantStore } from '@/features/assistant/store';
 import { useAssistant } from '@/features/assistant/useAssistant';
-import { applySearch } from '@/features/discover/applySearch';
+import { applyPlace, applySearch } from '@/features/discover/applySearch';
 import { suggestExpansion } from '@/features/discover/expansion';
 import type { Lang } from '@/features/discover/presentation';
 import { isSeen, seenIdsOf, useSeenListings } from '@/features/discover/seen';
 import { listingActions } from '@/features/discover/useCurrentSearch';
 import { constraintLabel } from '@/features/discover/wording';
-import { marketById, PILOT_MARKET } from '@/features/listings/markets';
 import { METRO_ATTRIBUTION } from '@/features/listings/metro/sofia';
-import { liveErrorCodeOf, type LiveSourceErrorCode } from '@/features/listings/providers';
+import { placeCountry, placeIn, placeLine, placeName, type SearchPlace } from '@/features/listings/places';
+import { liveErrorCodeOf, placeCoverage, placesWithListings, type LiveSourceErrorCode } from '@/features/listings/providers';
 import { useSavedListings } from '@/features/listings/saved';
 import { useListingSearchStore } from '@/features/listings/store';
-import type { ListingFilters } from '@/features/listings/types';
+import type { ListingFilters, ListingSourceKind } from '@/features/listings/types';
 import { useFormat } from '@/hooks/useFormat';
 import { useLocale } from '@/hooks/useLocale';
 import { useTranslation } from '@/i18n';
@@ -88,6 +88,33 @@ function LiveUnavailable({ code, onRetry }: { readonly code: LiveSourceErrorCode
   );
 }
 
+/**
+ * No source covers the place. Says so, keeps the criteria, and offers another
+ * place; never fills the gap with listings, prices or photos from elsewhere.
+ */
+function NoSource({ place, mode, onChange }: { readonly place: SearchPlace; readonly mode: ListingSourceKind; onChange(): void }) {
+  const { t, i18n } = useTranslation();
+  const locale = useLocale();
+  const lang: Lang = i18n.language === 'tr' ? 'tr' : 'en';
+  const sourced = placesWithListings(mode);
+  const other = sourced[0];
+  const where = sourced.map((p) => placeLine(p, lang, locale)).join(', ');
+  return (
+    <EmptyState
+      icon="location"
+      title={t('discover.noSource.title', { place: placeName(place, lang, locale) })}
+      body={[t('discover.noSource.body'), where ? t('discover.noSource.where', { places: where }) : ''].filter(Boolean).join(' ')}
+      actionLabel={t('discover.noSource.change')}
+      onAction={onChange}
+      secondaryLabel={
+        other ? t(placeCoverage(mode, other) === 'live' ? 'discover.noSource.openLive' : 'discover.noSource.openExample', { place: placeName(other, lang, locale) }) : undefined
+      }
+      onSecondary={other ? () => applyPlace(other) : undefined}
+      testID="discover-no-source"
+    />
+  );
+}
+
 export default function DiscoverScreen() {
   const { t, i18n } = useTranslation();
   const fmt = useFormat();
@@ -106,8 +133,12 @@ export default function DiscoverScreen() {
   const selectedId = useAssistantStore((s) => s.selectedId);
   const savedItems = useSavedListings((s) => s.items);
   const [editing, setEditing] = useState<CriteriaEditor | undefined>();
+  const [placing, setPlacing] = useState(false);
   const { criteria, results, shown } = view;
-  const market = marketById(criteria.market) ?? PILOT_MARKET;
+  const place = criteria.place;
+  const country = placeCountry(place, lang, locale);
+  /** Whether any source can show homes at the place in this mode. */
+  const coverage = placeCoverage(mode, place);
 
   const applyPreferences = (next: ListingFilters) => {
     setEditing(undefined);
@@ -140,15 +171,33 @@ export default function DiscoverScreen() {
       <View style={{ gap: spacing.lg }}>
         {/* The place, and the shortlist one tap away */}
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: -spacing.xs }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }} testID="discover-city">
+          <Pressable
+            onPress={() => setPlacing(true)}
+            accessibilityRole="button"
+            accessibilityLabel={t('discover.place.a11y', { place: placeLine(place, lang, locale) })}
+            hitSlop={4}
+            testID="discover-city"
+            style={({ pressed }) => ({
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: spacing.xs,
+              flexShrink: 1,
+              minHeight: 40,
+              paddingRight: spacing.sm,
+              opacity: pressed ? 0.6 : 1,
+            })}
+          >
             <Icon name="location" size={16} color={colors.text} />
-            <Text variant="subhead" weight="semibold">
-              {t(`markets.${market.id}`)}
+            <Text variant="subhead" weight="semibold" numberOfLines={1} style={{ flexShrink: 1 }}>
+              {placeName(place, lang, locale)}
             </Text>
-            <Text variant="subhead" color="textSecondary">
-              {countryName(market.country, locale)}
-            </Text>
-          </View>
+            {country ? (
+              <Text variant="subhead" color="textSecondary" numberOfLines={1} style={{ flexShrink: 2 }}>
+                {country}
+              </Text>
+            ) : null}
+            <Icon name="chevronDown" size={14} color={colors.textSecondary} />
+          </Pressable>
           <Pressable
             onPress={() => router.push('/shortlist')}
             accessibilityRole="button"
@@ -181,7 +230,7 @@ export default function DiscoverScreen() {
         </View>
 
         <Text variant="title1" accessibilityRole="header" style={{ marginTop: -spacing.xs }} testID="discover-heading">
-          {t('discover.headline', { city: t(`markets.in.${market.id as 'sofia'}`), homes: t(`discover.homes.${criteria.propertyType ?? 'any'}`) })}
+          {t('discover.headline', { city: placeIn(place, lang, locale), homes: t(`discover.homes.${criteria.propertyType ?? 'any'}`) })}
         </Text>
 
         <AssistantInput busy={busy} placeholder={t('discover.searchPlaceholder')} onSubmit={(text, input) => void view.submit(text, input)} />
@@ -208,11 +257,13 @@ export default function DiscoverScreen() {
 
         <PreferenceChips criteria={criteria} changed={changed} onEdit={setEditing} />
 
-        {!loading && !view.isError ? <DataStatus mode={mode} listings={view.everything} /> : null}
+        {!loading && !view.isError && coverage !== 'none' ? <DataStatus mode={mode} listings={view.everything} /> : null}
 
         <AssistantThread view={view} />
 
-        {view.isError ? (
+        {coverage === 'none' && hydrated ? (
+          <NoSource place={place} mode={mode} onChange={() => setPlacing(true)} />
+        ) : view.isError ? (
           <LiveUnavailable code={liveErrorCodeOf(view.error)} onRetry={view.retry} />
         ) : loading ? (
           <View style={{ gap: spacing.md }} accessibilityLiveRegion="polite" accessibilityLabel={t('discover.loading')} testID="discover-loading">
@@ -303,6 +354,16 @@ export default function DiscoverScreen() {
       </View>
 
       <PreferenceSheet field={editing} criteria={criteria} onApply={applyPreferences} onClose={() => setEditing(undefined)} />
+      <PlaceSheet
+        visible={placing}
+        current={place}
+        mode={mode}
+        onPick={(next) => {
+          setPlacing(false);
+          applyPlace(next);
+        }}
+        onClose={() => setPlacing(false)}
+      />
     </Screen>
   );
 }

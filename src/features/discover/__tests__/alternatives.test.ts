@@ -1,3 +1,4 @@
+import { TEST_PLACE as SOFIA } from '@/features/listings/places';
 import { suggestExpansion } from '@/features/discover/expansion';
 import { isSeen, seenIdsOf, unseenBatch } from '@/features/discover/seen';
 import { similarHomes } from '@/features/discover/similar';
@@ -10,7 +11,7 @@ import type { Listing, ListingFilters } from '@/features/listings/types';
 
 /** The acceptance search: Sofia, up to €150,000, 1+1 or 2+1 to rent out, parking preferred. */
 const SEARCH: ListingFilters = {
-  ...defaultFilters('sofia'),
+  ...defaultFilters(SOFIA),
   propertyType: 'apartment',
   maxPrice: '150000',
   bedrooms: ['1', '2'],
@@ -110,7 +111,7 @@ describe('one expansion when nothing matches', () => {
   it('counts only homes not already excluded, and offers nothing when nothing helps', () => {
     const seen = new Set(all.map((l) => l.id));
     expect(suggestExpansion(all, { ...SEARCH, maxPrice: '95000', bedrooms: ['1'], parking: 'required' }, [], seen)).toBeUndefined();
-    expect(suggestExpansion(all, { ...defaultFilters('sofia'), propertyType: 'apartment', maxPrice: '50000' }, [])).toBeUndefined();
-    expect(suggestExpansion(all, { ...defaultFilters('sofia'), propertyType: 'house', maxPrice: '150000' }, [])).toMatchObject({ expansion: { kind: 'any_type' } });
+    expect(suggestExpansion(all, { ...defaultFilters(SOFIA), propertyType: 'apartment', maxPrice: '50000' }, [])).toBeUndefined();
+    expect(suggestExpansion(all, { ...defaultFilters(SOFIA), propertyType: 'house', maxPrice: '150000' }, [])).toMatchObject({ expansion: { kind: 'any_type' } });
   });
 });

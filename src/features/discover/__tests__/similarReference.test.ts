@@ -1,3 +1,4 @@
+import { TEST_PLACE as SOFIA } from '@/features/listings/places';
 import { similarHomes } from '@/features/discover/similar';
 import { similarLine } from '@/features/discover/wording';
 import { SOFIA_REFERENCE_LISTINGS } from '@/features/listings/demo/sofiaReference';
@@ -8,7 +9,7 @@ import type { Formatters } from '@/hooks/useFormat';
 import { i18n } from '@/i18n';
 
 const [lux9Floor3, lux9Floor2, lux6] = SOFIA_REFERENCE_LISTINGS;
-const SEARCH: ListingFilters = { ...defaultFilters('sofia'), propertyType: 'apartment', maxPrice: '150000', bedrooms: ['1', '2'], parking: 'preferred', purpose: 'rental' };
+const SEARCH: ListingFilters = { ...defaultFilters(SOFIA), propertyType: 'apartment', maxPrice: '150000', bedrooms: ['1', '2'], parking: 'preferred', purpose: 'rental' };
 const fmt = {
   money: (v: string) => `${Number(v).toLocaleString('tr-TR')} €`,
   number: (v: string | number) => Number(v).toLocaleString('tr-TR'),

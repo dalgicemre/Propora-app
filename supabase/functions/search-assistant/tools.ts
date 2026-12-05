@@ -18,7 +18,6 @@ import {
   acceptPlan,
   BEDROOM_VALUES,
   CLARIFY_TOPICS,
-  MARKET_IDS,
   PARKING_WISHES,
   PURPOSES,
   ROOM_CONVENTIONS,
@@ -52,7 +51,15 @@ const object = (properties: Record<string, JsonSchema>, description?: string): J
 });
 
 const patchProperties: Record<string, JsonSchema> = {
-  market: nullable(enumOf(MARKET_IDS, 'City. Only Sofia is available.')),
+  place: nullable(
+    object(
+      {
+        city: nullable({ type: 'string', description: 'The city or town, by its usual English name when it has one ("Lisbon" for "Lizbon"), otherwise as written. Null for a whole country.' }),
+        country: nullable({ type: 'string', description: 'ISO 3166-1 alpha-2 code of the country, e.g. "PT". Null when unknown.' }),
+      },
+      'Where to search, only when the user named a place. Any place in the world can be searched.',
+    ),
+  ),
   propertyType: nullable(enumOf(SEARCH_PROPERTY_TYPES)),
   currency: nullable({ type: 'string', description: 'ISO 4217 code of the budget, e.g. EUR. Null if the user named no currency.' }),
   minPrice: nullable({ type: 'string', description: 'Lowest price as whole digits with no separators, e.g. "100000".' }),
@@ -120,7 +127,7 @@ export const TOOLS: readonly ToolDefinition[] = [
   tool('explain_rent', 'Show what a result’s rent estimate is based on: its comparable listings, method and assumptions.', { ref }),
   tool(
     'clarify',
-    'Ask the user one short question instead of acting. Use only when the request has two readings that would give materially different results, refers to a result that cannot be identified, names a city other than Sofia, or cannot be understood. Must be the only tool call. The app writes the question from the topic.',
+    'Ask the user one short question instead of acting. Use only when the request has two readings that would give materially different results, refers to a result that cannot be identified, or cannot be understood. Must be the only tool call. The app writes the question from the topic.',
     {
       topic: enumOf(CLARIFY_TOPICS),
       choices: {
@@ -135,8 +142,9 @@ export const TOOLS: readonly ToolDefinition[] = [
 // Runtime checks of the tool inputs. Strict tool use already guarantees these
 // shapes; they are checked again so nothing malformed reaches the plan.
 const nullableEnum = <T extends readonly [string, ...string[]]>(values: T) => z.enum(values).nullable();
+const placeInput = z.strictObject({ city: z.string().nullable(), country: z.string().nullable() });
 const patchInput = {
-  market: nullableEnum(MARKET_IDS),
+  place: placeInput.nullable(),
   propertyType: nullableEnum(SEARCH_PROPERTY_TYPES),
   currency: z.string().nullable(),
   minPrice: z.string().nullable(),
@@ -167,7 +175,10 @@ function toPatch(input: PatchInput): CriteriaPatch {
   const set = (key: keyof CriteriaPatch, value: unknown) => {
     if (value !== null && value !== undefined) patch[key] = value;
   };
-  set('market', input.market);
+  const city = input.place?.city?.trim() || undefined;
+  const country = input.place?.country?.trim().toUpperCase() || undefined;
+  // Checked against the shared place schema with the rest of the plan (a two-letter code, a short name).
+  set('place', city || country ? { ...(city ? { city } : {}), ...(country ? { country } : {}) } : null);
   set('propertyType', input.propertyType);
   set('currency', input.currency?.trim().toUpperCase() || null);
   set('minPrice', amount(input.minPrice));

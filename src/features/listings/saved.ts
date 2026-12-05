@@ -30,6 +30,9 @@ export interface SavedListing {
   /** The facts a comparison needs, as stated when saved (absent in records saved before they were kept). */
   readonly externalId?: string;
   readonly market?: string;
+  /** Where the home is, as the source states it (absent in records saved before places were kept). */
+  readonly city?: string;
+  readonly country?: string;
   readonly areaSqm?: string;
   readonly bedrooms?: number;
   readonly floor?: number;
@@ -55,6 +58,8 @@ export function savedRecord(l: Listing, now = new Date()): SavedListing {
     savedAt: now.toISOString(),
     externalId: l.externalId,
     market: l.market,
+    city: l.city,
+    country: l.country,
     areaSqm: l.areaSqm,
     bedrooms: l.bedrooms,
     floor: l.floor,
@@ -86,7 +91,19 @@ export const useSavedListings = create<SavedListingsState>()(
       remove: (listingId) => set((s) => ({ items: s.items.filter((x) => x.listingId !== listingId) })),
       isSaved: (listingId) => get().items.some((s) => s.listingId === listingId),
     }),
-    // Version 2 adds the comparison facts; older records keep working without them.
-    { name: 'propora.saved-listings', storage: persistStorage, version: 2, partialize: (s) => ({ items: s.items }), migrate: (persisted) => persisted as { items: SavedListing[] } },
+    {
+      name: 'propora.saved-listings',
+      storage: persistStorage,
+      // Version 2 adds the comparison facts; older records keep working without them.
+      // Version 3 keeps the city and country. Every earlier record was in Sofia, the only market then.
+      version: 3,
+      partialize: (s) => ({ items: s.items }),
+      migrate: (persisted, version) => {
+        const saved = persisted as { items?: SavedListing[] } | undefined;
+        const items = saved?.items ?? [];
+        if (version >= 3) return { items };
+        return { items: items.map((x) => (x.city || x.market !== 'sofia' ? x : { ...x, city: 'Sofia', country: 'BG' })) };
+      },
+    },
   ),
 );

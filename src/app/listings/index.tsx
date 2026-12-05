@@ -1,16 +1,18 @@
 /**
- * Property search for one market. Plain filters come first; a sentence can
+ * Property search at any place. Plain filters come first; a sentence can
  * also set them, and the filters it read are shown so the user can check and
  * change them. Demo and live listings are separate modes and never mixed.
+ * Where no source covers the place, the screen says so and offers a manual
+ * analysis; it never shows listings from somewhere else.
  *
- * Params: market (a market id, e.g. "sofia"), country (a country picked in
- * Discover; when it has no market, the screen offers a manual analysis).
+ * Params: city and/or country (ISO code), to open the search at a place.
  */
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { LoadingList } from '@/components/common/StateViews';
+import { PlaceSheet } from '@/components/discover/PlaceSheet';
 import { ListingCard } from '@/components/lists/ListingCard';
 import {
   Badge,
@@ -28,10 +30,9 @@ import {
   TextField,
 } from '@/components/ui';
 import { useAnalyses } from '@/data/hooks';
-import { countryName } from '@/domain/reference';
 import { PROPERTY_TYPES, type PropertyType } from '@/domain/types';
-import { marketById, MARKETS, marketsInCountry } from '@/features/listings/markets';
-import { hasLiveSource, liveErrorCodeOf, useListingSearch } from '@/features/listings/providers';
+import { placeLine, placeName, type SearchPlace } from '@/features/listings/places';
+import { hasLiveSource, liveErrorCodeOf, placeCoverage, useListingSearch } from '@/features/listings/providers';
 import { parseListingQuery, type ParsedListingQuery } from '@/features/listings/query';
 import { useListingSearchStore } from '@/features/listings/store';
 import { BEDROOM_OPTIONS, LISTING_SORTS, type BedroomOption, type ListingFilters, type ListingSort } from '@/features/listings/types';
@@ -45,51 +46,34 @@ import { useTheme } from '@/theme/ThemeProvider';
 const SEARCH_TYPES = PROPERTY_TYPES.filter((p) => p !== 'other');
 
 export default function ListingsScreen() {
-  const params = useLocalSearchParams<{ market?: string; country?: string }>();
-  const openMarket = useListingSearchStore((s) => s.openMarket);
-  const requested = marketById(params.market) ?? (params.country ? marketsInCountry(params.country)[0] : undefined);
+  const params = useLocalSearchParams<{ city?: string; country?: string }>();
+  const openPlace = useListingSearchStore((s) => s.openPlace);
+  const country = params.country && /^[A-Za-z]{2}$/.test(params.country) ? params.country.toUpperCase() : undefined;
+  const city = params.city?.trim().slice(0, 60) || undefined;
 
   useEffect(() => {
-    if (requested) openMarket(requested.id);
-  }, [requested, openMarket]);
+    if (city || country) openPlace({ city, country });
+  }, [city, country, openPlace]);
 
-  if (!requested && params.country) return <NoMarket country={params.country} />;
   return <ListingSearch />;
 }
 
-/** A country picked in Discover that has no property search yet. */
-function NoMarket({ country }: { readonly country: string }) {
-  const { t } = useTranslation();
-  const locale = useLocale();
-  const name = countryName(country, locale);
-  return (
-    <Screen underHeader testID="listings-no-market">
-      <EmptyState
-        icon="search"
-        title={t('listings.noMarketTitle', { country: name })}
-        body={t('listings.noMarketBody', { country: name })}
-        actionLabel={t('listings.analyzeManually')}
-        onAction={() => router.push({ pathname: '/analysis/edit', params: { country } })}
-        secondaryLabel={t('listings.searchPilot')}
-        onSecondary={() => router.setParams({ market: MARKETS[0]?.id, country: undefined })}
-      />
-    </Screen>
-  );
-}
-
 function ListingSearch() {
-  const { t } = useTranslation();
-  const { colors, spacing } = useTheme();
+  const { t, i18n } = useTranslation();
+  const { colors, radii, spacing } = useTheme();
   const locale = useLocale();
+  const lang = i18n.language === 'tr' ? 'tr' : 'en';
   const fmt = useFormat();
   const currencyOptions = useCurrencyOptions();
   const analyses = useAnalyses();
-  const { mode, filters, query, setMode, setFilters, applyInferred, setQuery, reset } = useListingSearchStore();
+  const { mode, filters, query, setMode, setFilters, applyInferred, setQuery, reset, openPlace } = useListingSearchStore();
   const [parsed, setParsed] = useState<ParsedListingQuery | null>(null);
   const search = useListingSearch(mode, filters);
-  const market = marketById(filters.market) ?? MARKETS[0];
-  const marketName = market ? `${t(`markets.${market.id}`)}, ${countryName(market.country, locale)}` : '';
-  const liveConnected = hasLiveSource(filters.market);
+  const [placing, setPlacing] = useState(false);
+  const place: SearchPlace = filters.place;
+  const placeTitle = placeLine(place, lang, locale);
+  const liveConnected = hasLiveSource(place);
+  const coverage = placeCoverage(mode, place);
   const set = (patch: Partial<ListingFilters>) => setFilters(patch);
 
   // Saved analyses that started from a listing, newest first, for "Compare saved properties".
@@ -121,8 +105,8 @@ function ListingSearch() {
     p.understood.map((facet) => {
       const f = p.filters;
       switch (facet) {
-        case 'market':
-          return `${t('listings.city')}: ${f.market ? t(`markets.${f.market as 'sofia'}`) : ''}`;
+        case 'place':
+          return `${t('listings.city')}: ${f.place ? placeLine(f.place, lang, locale) : ''}`;
         case 'propertyType':
           return `${t('listings.propertyType')}: ${f.propertyType ? t(`propertyType.${f.propertyType}`) : ''}`;
         case 'price':
@@ -143,7 +127,7 @@ function ListingSearch() {
   return (
     <Screen underHeader testID="listings-screen">
       <View style={{ gap: spacing.md, marginBottom: spacing.xxl }}>
-        <Text variant="title2">{marketName}</Text>
+        <Text variant="title2">{placeTitle}</Text>
         <Segmented
           accessibilityLabel={t('listings.modeLabel')}
           value={mode}
@@ -171,13 +155,26 @@ function ListingSearch() {
           </Card>
         ) : null}
 
-        {mode === 'live' && !liveConnected ? (
+        {coverage === 'none' ? (
+          <Card testID="listings-no-source">
+            <Text variant="headline">{t('discover.noSource.title', { place: placeName(place, lang, locale) })}</Text>
+            <Text variant="footnote" color="textSecondary" style={{ marginTop: spacing.xs }}>
+              {`${t('discover.noSource.body')} ${t('listings.noSourceAnalyze', { place: placeName(place, lang, locale) })}`}
+            </Text>
+            <Button
+              label={t('listings.analyzeManually')}
+              variant="secondary"
+              size="sm"
+              onPress={() => router.push({ pathname: '/analysis/edit', params: place.country ? { country: place.country } : {} })}
+              style={{ alignSelf: 'flex-start', marginTop: spacing.md }}
+              testID="listings-analyze-manually"
+            />
+          </Card>
+        ) : mode === 'live' && !liveConnected ? (
           <Card testID="listings-live-unavailable">
             <Text variant="headline">{t('listings.liveNotConnectedTitle')}</Text>
             <Text variant="footnote" color="textSecondary" style={{ marginTop: spacing.xs }}>
-              {t('listings.liveNotConnectedBody', {
-                market: market ? t(`markets.${market.id}`) : '',
-              })}
+              {t('listings.liveNotConnectedBody', { place: placeName(place, lang, locale) })}
             </Text>
             <Button
               label={t('listings.showDemo')}
@@ -199,16 +196,41 @@ function ListingSearch() {
           setParsed(null);
         }}
       >
-        <SelectField
-          label={t('listings.city')}
-          value={filters.market}
-          searchable={false}
-          options={MARKETS.map((m) => ({
-            value: m.id,
-            label: `${t(`markets.${m.id}`)}, ${countryName(m.country, locale)}`,
-          }))}
-          onChange={(id) => useListingSearchStore.getState().openMarket(id)}
+        <Text variant="caption" color="textTertiary">
+          {t('listings.city')}
+        </Text>
+        <Pressable
+          onPress={() => setPlacing(true)}
+          accessibilityRole="button"
+          accessibilityLabel={t('discover.place.a11y', { place: placeTitle })}
           testID="listings-city"
+          style={({ pressed }) => ({
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: spacing.sm,
+            minHeight: 48,
+            paddingHorizontal: spacing.md,
+            borderRadius: radii.md,
+            borderWidth: 1,
+            borderColor: colors.border,
+            backgroundColor: pressed ? colors.surfaceMuted : colors.surface,
+          })}
+        >
+          <Icon name="location" size={18} color={colors.textSecondary} />
+          <Text variant="body" numberOfLines={1} style={{ flex: 1 }}>
+            {placeTitle}
+          </Text>
+          <Icon name="chevronDown" size={16} color={colors.textSecondary} />
+        </Pressable>
+        <PlaceSheet
+          visible={placing}
+          current={place}
+          mode={mode}
+          onPick={(next) => {
+            setPlacing(false);
+            openPlace(next);
+          }}
+          onClose={() => setPlacing(false)}
         />
         <Text variant="caption" color="textTertiary">
           {t('listings.propertyType')}
