@@ -65,8 +65,19 @@ The app unlocks Investor features as soon as RevenueCat confirms a purchase on t
 | RevenueCat secret API key | `supabase secrets` | The app, Git |
 | RevenueCat webhook auth value | `supabase secrets` and the RevenueCat dashboard | The app, Git |
 | Sentry auth token | EAS secret | The app, Git |
+| AI model API key (`ANTHROPIC_API_KEY`) | `supabase secrets` (used only by `search-assistant`) | The app, Git |
+| Listings feed address and credentials (`LISTINGS_FEED_*`) | `supabase secrets` (used only by `listings-feed`) | The app, Git |
 
 `EXPO_PUBLIC_*` values are compiled into the app and must only be public keys. `.env`, `.env.local` and `coverage/` are git-ignored.
+
+## Voice and the search assistant
+
+- The microphone is requested only when the user taps it on Discover, with the purpose shown in the system prompt. Speech is turned into text by the phone's (or browser's) own speech recognition; the app keeps no audio.
+- The text appears in the input before anything else happens, so the user can correct it. With the AI assistant switched off, requests are read on the device and leave it only as the search they produce.
+- With it switched on (`EXPO_PUBLIC_ASSISTANT_AI=on`), the text of a request, the current criteria, and the facts of the results on screen (position, neighbourhood, price, bedrooms, parking, metro distance) go to the `search-assistant` Edge Function and from there to the AI model provider. No account data, listing ids or links are sent. The function is for signed-in users only.
+- The model can only call the app's actions; the app checks every call (on the server and again on the device) and writes every reply from its own data. Prices, links, rents and yields never come from the model.
+- Analytics record how a request was made (typed, spoken, tapped), which reader handled it and which actions ran, never its words.
+- Before launch: name the AI model provider as a processor in the privacy policy, and check its data-retention terms.
 
 ## Before launch
 

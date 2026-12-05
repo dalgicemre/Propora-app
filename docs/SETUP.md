@@ -59,7 +59,10 @@ EAS can create the signing certificates for you during the first build. Let it m
    npx supabase db push
    npx supabase functions deploy revenuecat-webhook --no-verify-jwt
    npx supabase functions deploy delete-account
+   npx supabase functions deploy search-assistant
+   npx supabase functions deploy listings-feed
    ```
+   The last two power property search on Discover. They answer "not configured" until their secrets are set (see [ASSISTANT.md](ASSISTANT.md) and [DATA_PROVIDERS.md](DATA_PROVIDERS.md)), and the app then keeps working with on-device reading and demo listings.
 4. In **Authentication → URL Configuration**, add `propora://auth-callback` to the redirect URLs (use your own scheme if you changed it in `brand.json`).
 5. In **Authentication → Providers → Apple**, enable Sign in with Apple. Enter your app's bundle identifier as an authorized client ID. Follow the Supabase guide for native Apple sign-in.
 6. In **Authentication → Emails**, set up a custom SMTP sender (your own domain) before launch. The built-in sender is only for testing and is heavily rate-limited.
@@ -102,6 +105,9 @@ There are three places. Never put a secret in the code or commit it to Git.
 | `SENTRY_ORG`, `SENTRY_PROJECT`, `EAS_PROJECT_ID` | `.env.local` | EAS environment variables | — |
 | `SENTRY_AUTH_TOKEN` | not needed | EAS secret | — |
 | `REVENUECAT_SECRET_API_KEY`, `REVENUECAT_WEBHOOK_AUTH` | — | — | `supabase secrets set` |
+| `ANTHROPIC_API_KEY` (AI search assistant) | — | — | `supabase secrets set` |
+| `LISTINGS_FEED_URL`, `LISTINGS_FEED_SOURCE_NAME`, `LISTINGS_FEED_USERNAME`, `LISTINGS_FEED_PASSWORD` and the other `LISTINGS_FEED_*` settings | — | — | `supabase secrets set` |
+| `EXPO_PUBLIC_ASSISTANT_AI`, `EXPO_PUBLIC_LIVE_LISTINGS` (switches, not secrets) | `.env.local` | EAS environment variables | — |
 
 To add a value for cloud builds (once per environment: `development`, `preview`, `production`):
 

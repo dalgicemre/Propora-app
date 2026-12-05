@@ -196,6 +196,28 @@ describe('other requests', () => {
     expect(conversation().say('İstanbul’da daire bul').plan.actions).toEqual([{ type: 'clarify', topic: 'unsupported_market', choices: [] }]);
   });
 
+  it('reads "first" in a sort request as the order, not as the first result', () => {
+    const chat = conversation();
+    chat.say('Sofya’da 150 bin euroya kadar daire');
+    expect(chat.say('Put the ones near the metro first').plan.actions).toEqual([{ type: 'sort', order: 'metro_distance' }]);
+    expect(chat.selectedId).toBeUndefined();
+    expect(chat.say('Cheapest first').plan.actions).toEqual([{ type: 'sort', order: 'price_asc' }]);
+    // Without a sort, "the first one" still opens the first result.
+    expect(chat.say('The first one').plan.actions).toEqual([{ type: 'select', ref: { kind: 'position', position: 1 } }]);
+  });
+
+  it('reads the English follow-ups', () => {
+    const chat = conversation();
+    chat.say('Find a 1 or 2 bedroom apartment in Sofia between 100k and 150k euros to rent out, parking would be nice');
+    expect(chat.say('Raise the maximum to 165k').plan.actions).toEqual([{ type: 'update_criteria', mode: 'refine', patch: { maxPrice: '165000' } }]);
+    expect(chat.say('Save the second and compare it with the first').plan.actions).toEqual([
+      { type: 'save', ref: { kind: 'position', position: 2 } },
+      { type: 'compare', refs: [{ kind: 'position', position: 2 }, { kind: 'position', position: 1 }] },
+    ]);
+    expect(chat.say("What is this one's rent estimate based on?").plan.actions).toEqual([{ type: 'explain_rent', ref: { kind: 'selected' } }]);
+    expect(chat.say('Parking is a must').plan.actions).toEqual([{ type: 'update_criteria', mode: 'refine', patch: { parking: 'required' } }]);
+  });
+
   it('reads the same search in English', () => {
     const { plan } = conversation().say('Find a 1 or 2 bedroom apartment in Sofia between 100k and 150k euros to rent out, parking would be nice');
     expect(plan.actions[0]).toMatchObject({

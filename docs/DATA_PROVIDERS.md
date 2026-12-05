@@ -2,7 +2,7 @@
 
 PROPORA shows outside data in two places: properties for sale (Discover → market search) and, later, exchange rates. This document records which sources were checked, which may be used, and what is needed before a real source is connected.
 
-**Today no live data source is connected.** Property search runs on clearly labelled demo listings for Sofia. Exchange rates are entered by the user.
+**Today no live data source is connected.** Property search runs on clearly labelled demo listings for Sofia. The server side for a real source is built and tested (the `listings-feed` Edge Function, section 1), but it is not connected to a real feed: that needs a signed agreement with an agency. Exchange rates are entered by the user.
 
 Rules that apply to every source (from §32 of the brief):
 
@@ -75,20 +75,49 @@ Whichever route is chosen, the written agreement (or the licence terms) must say
 - The API key or credentials. **Do not paste them into chat or into the code.** They go into a Supabase secret (`npx supabase secrets set …`), which a developer sets up once.
 - Approval for any monthly cost.
 
-### How a live source is added (for developers)
+### What is blocking real listings today
 
-1. Write a Supabase Edge Function that reads the source with the key from its secret, maps each listing to the `Listing` type in `src/features/listings/types.ts` (with `source.kind: 'live'`, a `url` to the original and `retrievedAt`), and returns it. Never send the key to the app.
-2. Add a provider to `PROVIDERS.live` in `src/features/listings/providers.ts` that calls this function. The Live / Demo switch on the search screen then shows live results; demo listings never appear in live mode.
-3. Map parking strictly: `garage` or `parking_space` only when the listing says so; otherwise `not_stated`.
-4. If the source returns many listings, pass the filters to the function and add them to the query key in `useListingSearch`, so filtering happens on the server.
-5. Add the source's attribution text to `listings.source` if it needs more than its name.
-6. Add tests with a recorded sample of the feed, and run the Maestro flow `.maestro/05-listing-search.yaml`.
+| | |
+| --- | --- |
+| **Provider** | BULGARIAN PROPERTIES (bulgarianproperties.com), or another Sofia agency with its own stock |
+| **What is needed** | A written agreement that lets PROPORA show their listings in the app (the points under "What to ask for" above), and access to their property feed in **Kyero XML v3** format, the format many agencies already send to international portals. If they use another format, a developer adds a reader for it next to the Kyero one. |
+| **Configuration** | Supabase secrets `LISTINGS_FEED_URL` and `LISTINGS_FEED_SOURCE_NAME` (required), `LISTINGS_FEED_USERNAME` / `LISTINGS_FEED_PASSWORD` (if the feed is protected), `LISTINGS_FEED_SOURCE_WEBSITE`, `LISTINGS_FEED_PHOTOS=allowed` (only if the agreement allows photos), `LISTINGS_FEED_REFRESH_SECONDS` (default 900). In the app: `EXPO_PUBLIC_LIVE_LISTINGS=on`. |
+| **Verified with real listings?** | **No.** No feed is connected, so no real listing has been loaded. The reader is tested with a made-up sample feed in the same format. |
+
+### The live source as built (for developers)
+
+`supabase/functions/listings-feed/` reads the agency feed on the server and returns listings for sale and monthly rentals:
+
+- **Every live listing has** the source's name, an `https` link to the original listing, the asking price, the currency, and `retrievedAt` (when the feed was read). A property missing any of these is left out, and the answer counts how many were left out and why (`excluded`).
+- **Unknown stays unknown.** Parking is `not_stated` unless a feature names a garage or parking space (or says there is none). Coordinates more than 30 km from the centre of Sofia are dropped, so no metro distance is shown for them. Kyero's `<date>` is the last update, so it is not shown as a listing date. Size, bedrooms and neighbourhood are left empty when the feed leaves them out.
+- **Rent evidence.** Properties with `price_freq` `month` become rentals: asking rents with their link and retrieval date. Live rents are only ever compared with live listings.
+- **Access.** Signed-in users only, so the licensed feed is not open to anyone who has the app's public key. The feed is read at most once per refresh interval per server instance.
+- **App side.** `src/features/listings/providers.ts` calls the function when `EXPO_PUBLIC_LIVE_LISTINGS=on`. If the source fails, the search screen and the assistant say why ("not set up", "sign in", "did not answer", "could not be read") and show nothing in place of the live listings: demo listings never fill in for live ones.
+- **Tests.** `supabase/functions/listings-feed/kyero.test.ts` with `fixtures/kyero-sample.xml` (made-up properties).
+
+To switch it on once the agreement is signed:
+
+```bash
+npx supabase secrets set LISTINGS_FEED_URL="https://…" LISTINGS_FEED_SOURCE_NAME="BULGARIAN PROPERTIES"
+npx supabase secrets set LISTINGS_FEED_USERNAME="…" LISTINGS_FEED_PASSWORD="…"   # only if the feed is protected
+npx supabase functions deploy listings-feed
+```
+
+Then set `EXPO_PUBLIC_LIVE_LISTINGS=on`, sign in, choose **Live listings** in the search, and check that a listing's **Open original listing** opens the agency's page. Only then can the live integration be called verified.
 
 Analyses started from a listing store a `listing_origin` (source, demo or live, listing id, link). See [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md).
 
 ### Demo listings
 
 `src/features/listings/demo/sofia.ts` holds 24 made-up Sofia listings (source "PROPORA demo listings"). They have no photos and no link to an original listing, because no original exists. Their prices, sizes and neighbourhoods are realistic, but they do not describe real properties for sale. They are designed to test the filters: 7 match the pilot search (apartment, €100,000–€150,000, 1 or 2 bedrooms, parking), and the rest are close misses (no parking stated, over budget, three bedrooms, and so on).
+
+### Demo rentals
+
+`src/features/listings/demo/sofiaRentals.ts` holds made-up Sofia flats for rent (no links), used to try rent estimates. Each is an **asking** rent, not a rent a tenant agreed to pay. The evidence is deliberately uneven: some neighbourhoods have three or more comparables (an estimate is shown), some have fewer (the app says what is missing and asks for the user's own rent), some have none.
+
+### Metro stations
+
+Ranking by distance to the metro uses station coordinates from the public GTFS data of the Sofia Urban Mobility Centre / Sofia Municipality (CC BY 4.0, commercial use allowed with attribution, shown in the app). Distances are straight-line, not walking distance. Three stations whose coordinates could not be confirmed are left out; the app says when that may overstate a distance. Refresh from the official GTFS before a live launch. File: `src/features/listings/metro/sofia.ts`.
 
 ## 2. Exchange rates
 

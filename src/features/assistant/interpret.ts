@@ -290,7 +290,10 @@ function criteriaActions(parsed: ParsedListingQuery, ws: readonly string[], ctx:
   return [{ type: 'update_criteria', mode, patch }];
 }
 
-function refActions(ws: readonly string[], ctx: InterpretContext): { actions: AssistantAction[]; mentionedRefs: boolean } {
+function refActions(
+  ws: readonly string[],
+  ctx: InterpretContext,
+): { actions: AssistantAction[]; mentionedRefs: boolean; bareRef?: boolean } {
   const ms = mentions(ws, ctx.resultCount);
   if (ms.some((m) => m.unreadable)) return { actions: [{ type: 'clarify', topic: 'which_result', choices: [] }], mentionedRefs: true };
   const refs = ms.filter((m) => m.ref);
@@ -307,7 +310,7 @@ function refActions(ws: readonly string[], ctx: InterpretContext): { actions: As
     // "İkinciyi", "the second one": open that result.
     const only = refs.length === 1 ? refs[0]?.ref : undefined;
     if (only && only.kind === 'position') actions.push({ type: 'select', ref: only });
-    return { actions, mentionedRefs: refs.length > 0 };
+    return { actions, mentionedRefs: refs.length > 0, bareRef: actions.length > 0 };
   }
 
   const turkish = verbs.every((v) => v.lang === 'tr');
@@ -344,15 +347,17 @@ export function interpretLocally(utterance: string, ctx: InterpretContext): Assi
     return { actions: [{ type: 'clarify', topic: 'unsupported_market', choices: [] }] };
   }
 
-  const { actions: refs } = refActions(ws, ctx);
+  const { actions: refActionList, bareRef } = refActions(ws, ctx);
   // "Which one?" is asked on its own, before anything else in the request is done.
-  const refClarify = refs.find((a) => a.type === 'clarify');
+  const refClarify = refActionList.find((a) => a.type === 'clarify');
   if (refClarify) return { actions: [refClarify] };
-  const criteria = refs.some((a) => a.type === 'explain_rent') ? [] : criteriaActions(parsed, ws, ctx);
+  const criteria = refActionList.some((a) => a.type === 'explain_rent') ? [] : criteriaActions(parsed, ws, ctx);
   const clarify = criteria.find((a) => a.type === 'clarify');
   if (clarify) return finish({ actions: [clarify] }, ctx);
 
   const sort = sortRequest(ws);
+  // "Put the ones near the metro first", "cheapest first": beside a sort, a bare "first" is the order, not a result.
+  const refs = sort && bareRef ? [] : refActionList;
   const actions: AssistantAction[] = [...criteria, ...(sort ? [{ type: 'sort' as const, order: sort }] : []), ...refs];
   if (!actions.length) return { actions: [{ type: 'clarify', topic: 'not_understood', choices: [] }] };
   return finish({ actions: actions.slice(0, 6) }, ctx);

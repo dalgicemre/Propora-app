@@ -13,8 +13,9 @@ name: Find a property and analyze it
 - tapOn:
     id: "onboarding-home"
 - tapOn: "Discover"
+# The full search screen opens from "All filters" under the assistant.
 - tapOn:
-    id: "discover-search"
+    id: "assistant-all-filters"
 - assertVisible:
     id: "listings-demo-banner"
 - tapOn:

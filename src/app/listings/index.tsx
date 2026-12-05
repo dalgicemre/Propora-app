@@ -134,7 +134,7 @@ function ListingSearch() {
         case 'bedrooms':
           return `${t('listings.bedrooms')}: ${(f.bedrooms ?? []).map((b) => t(`listings.bedroomOption.${b}`)).join(', ')}`;
         case 'parking':
-          return t(`assistant.chip.parking.${f.parking ?? 'required'}`);
+          return `${t('listings.parking')}: ${f.parking === 'preferred' ? t('listings.parkingPreferred') : t('listings.parkingRequired')}`;
         case 'purpose':
           return f.purpose ? t(`assistant.chip.purpose.${f.purpose}`) : '';
       }
