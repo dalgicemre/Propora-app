@@ -14,12 +14,13 @@ export interface EmptyStateProps {
   readonly onAction?: () => void;
   readonly secondaryLabel?: string;
   readonly onSecondary?: () => void;
+  readonly testID?: string;
 }
 
-export function EmptyState({ icon, title, body, actionLabel, onAction, secondaryLabel, onSecondary }: EmptyStateProps) {
+export function EmptyState({ icon, title, body, actionLabel, onAction, secondaryLabel, onSecondary, testID }: EmptyStateProps) {
   const { colors, spacing } = useTheme();
   return (
-    <View style={{ alignItems: 'center', paddingVertical: spacing.xxl, paddingHorizontal: spacing.lg, gap: spacing.md }}>
+    <View style={{ alignItems: 'center', paddingVertical: spacing.xxl, paddingHorizontal: spacing.lg, gap: spacing.md }} testID={testID}>
       <View
         style={{
           width: 64,

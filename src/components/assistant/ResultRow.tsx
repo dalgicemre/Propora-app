@@ -54,7 +54,7 @@ export function ResultRow({
       accessibilityLabel={[
         t('assistant.results.position', { position }),
         selected ? t('assistant.results.selected') : undefined,
-        demo ? t('listings.demoBadge') : undefined,
+        demo ? t('listings.demoBadge') : t('listings.source', { name: listing.source.name }),
         price,
         listing.title,
         listing.neighborhood,
@@ -94,6 +94,11 @@ export function ResultRow({
           <Text variant="footnote" color="textSecondary" numberOfLines={1}>
             {[listing.neighborhood, size].filter(Boolean).join(' · ')}
           </Text>
+          {demo ? null : (
+            <Text variant="caption" color="textTertiary" testID={`assistant-result-${position}-source`}>
+              {`${t('listings.source', { name: listing.source.name })} · ${t('listings.retrievedAt')}: ${fmt.date(listing.retrievedAt)}`}
+            </Text>
+          )}
           {listing.roomDescription ? (
             <Text variant="caption" color="textTertiary">
               {t('listings.roomsSource', { text: listing.roomDescription })}

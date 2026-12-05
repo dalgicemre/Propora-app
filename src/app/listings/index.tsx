@@ -31,7 +31,7 @@ import { useAnalyses } from '@/data/hooks';
 import { countryName } from '@/domain/reference';
 import { PROPERTY_TYPES, type PropertyType } from '@/domain/types';
 import { marketById, MARKETS, marketsInCountry } from '@/features/listings/markets';
-import { hasLiveSource, useListingSearch } from '@/features/listings/providers';
+import { hasLiveSource, liveErrorCodeOf, useListingSearch } from '@/features/listings/providers';
 import { parseListingQuery, type ParsedListingQuery } from '@/features/listings/query';
 import { useListingSearchStore } from '@/features/listings/store';
 import { BEDROOM_OPTIONS, LISTING_SORTS, type BedroomOption, type ListingFilters, type ListingSort } from '@/features/listings/types';
@@ -350,6 +350,15 @@ function ListingSearch() {
         <Section title={t('listings.results')}>
           {search.isLoading ? (
             <LoadingList />
+          ) : search.isError ? (
+            <EmptyState
+              icon="warning"
+              title={t('listings.liveErrorTitle')}
+              body={t(`listings.liveError.${liveErrorCodeOf(search.error)}`)}
+              actionLabel={t('common.retry')}
+              onAction={search.refetch}
+              testID="listings-live-error"
+            />
           ) : (
             <>
               <Text variant="footnote" color="textSecondary" testID="listings-count">

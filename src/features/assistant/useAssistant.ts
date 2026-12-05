@@ -14,7 +14,7 @@ import { router } from 'expo-router';
 import { useMemo } from 'react';
 
 import { filterListings } from '@/features/listings/filter';
-import { searchListings, useMarketListings, useMarketRentals } from '@/features/listings/providers';
+import { liveErrorCodeOf, searchListings, useMarketListings, useMarketRentals } from '@/features/listings/providers';
 import { estimateRent } from '@/features/listings/rentEvidence';
 import { useSavedListings } from '@/features/listings/saved';
 import { useListingSearchStore } from '@/features/listings/store';
@@ -156,6 +156,13 @@ export function useAssistant(): AssistantView {
         actions: plan.actions.map((a) => a.type).join(','),
         results: result.results.length,
       });
+    } catch (e) {
+      // The listings could not be loaded (a live source that failed): say so, and show nothing in their place.
+      useAssistantStore.getState().addTurn({
+        role: 'assistant',
+        text: t('assistant.sourceError', { reason: t(`listings.liveError.${liveErrorCodeOf(e)}`) }),
+      });
+      track('assistant_request', { input, interpreter: 'none', fallback: 'source_error', actions: '', results: 0 });
     } finally {
       useAssistantStore.getState().setBusy(false);
     }

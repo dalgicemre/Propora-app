@@ -12,7 +12,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
-import { isSupabaseConfigured, supabase } from '@/data/supabase';
+import { callFunction } from '@/data/functions';
+import { isSupabaseConfigured } from '@/data/supabase';
 import { useSettings } from '@/stores/settings';
 
 import { SOFIA_DEMO_LISTINGS, DEMO_SOURCE } from './demo/sofia';
@@ -43,11 +44,26 @@ const demoSofia: ListingsProvider = {
   rentals: async (market) => SOFIA_DEMO_RENTALS.filter((r) => r.market === market),
 };
 
+export const LIVE_SOURCE_ERRORS = ['not_configured', 'signed_out', 'unavailable', 'invalid_response'] as const;
+export type LiveSourceErrorCode = (typeof LIVE_SOURCE_ERRORS)[number];
+
 /** Why live listings could not be loaded; shown to the user in plain words. */
 export class LiveSourceError extends Error {
-  constructor(readonly code: 'not_configured' | 'unavailable' | 'invalid_response') {
+  constructor(readonly code: LiveSourceErrorCode) {
     super(code);
   }
+}
+
+/** Why a live search failed, for the message shown to the user. */
+export function liveErrorCodeOf(error: unknown): LiveSourceErrorCode {
+  return error instanceof LiveSourceError ? error.code : 'unavailable';
+}
+
+/** The listings-feed function's error codes, in the app's terms. */
+function liveErrorCode(code: string): LiveSourceErrorCode {
+  if (code === 'not_configured' || code === 'signed_out') return code;
+  if (code === 'invalid_feed') return 'invalid_response';
+  return 'unavailable';
 }
 
 interface FeedResponse {
@@ -64,18 +80,19 @@ function isLiveListing(l: Listing | RentalListing): boolean {
 const feedCache = new Map<string, Promise<FeedResponse>>();
 
 async function readFeed(market: string): Promise<FeedResponse> {
-  if (!supabase) throw new LiveSourceError('not_configured');
   const cached = feedCache.get(market);
   if (cached) return cached;
-  const request = supabase.functions
-    .invoke<FeedResponse>('listings-feed', { body: { market } })
-    .then(({ data, error }) => {
-      if (error || !data) throw new LiveSourceError(data?.error === 'not_configured' ? 'not_configured' : 'unavailable');
-      if (!Array.isArray(data.listings)) throw new LiveSourceError('invalid_response');
-      return data;
-    })
-    .finally(() => setTimeout(() => feedCache.delete(market), 60_000));
+  const request = callFunction<FeedResponse>('listings-feed', { market }).then((answer) => {
+    if (!answer.ok) throw new LiveSourceError(liveErrorCode(answer.code));
+    if (!Array.isArray(answer.data.listings)) throw new LiveSourceError('invalid_response');
+    return answer.data;
+  });
   feedCache.set(market, request);
+  // A failed read is retried on the next search; a good one is kept for a minute.
+  request.then(
+    () => setTimeout(() => feedCache.delete(market), 60_000),
+    () => feedCache.delete(market),
+  );
   return request;
 }
 

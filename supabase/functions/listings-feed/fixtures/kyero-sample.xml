@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- TEST FIXTURE: made-up properties in the Kyero XML v3 format, for the
+     listings-feed tests only. Not real listings; example.com links. -->
+<root>
+  <kyero>
+    <feed_version>3</feed_version>
+  </kyero>
+  <!-- A complete sale listing with a garage. -->
+  <property>
+    <id>007</id>
+    <date>2026-12-01 10:00:00</date>
+    <ref>SOF-007</ref>
+    <price>128000</price>
+    <currency>EUR</currency>
+    <price_freq>sale</price_freq>
+    <type>Apartment</type>
+    <town>Sofia</town>
+    <province>Sofia City</province>
+    <country>Bulgaria</country>
+    <location_detail>Mladost 1</location_detail>
+    <location>
+      <latitude>42.6560</latitude>
+      <longitude>23.3800</longitude>
+    </location>
+    <beds>2</beds>
+    <baths>1</baths>
+    <surface_area><built>78</built><plot>0</plot></surface_area>
+    <url><en>https://agency.example.com/en/property/007</en><bg>https://agency.example.com/bg/property/007</bg></url>
+    <title><en>Two-bedroom apartment near Mladost metro</en></title>
+    <desc><en>Bright apartment &amp; garage in a 2019 building.</en></desc>
+    <features>
+      <feature><en>Garage</en></feature>
+      <feature><en>Lift</en></feature>
+    </features>
+    <images>
+      <image id="1"><url>https://cdn.example.com/007-1.jpg</url></image>
+      <image id="2"><url>http://cdn.example.com/007-2.jpg</url></image>
+    </images>
+  </property>
+  <!-- Parking not mentioned; coordinates in Plovdiv, so no location. -->
+  <property>
+    <id>A-12</id>
+    <price>119,500</price>
+    <currency>eur</currency>
+    <price_freq>sale</price_freq>
+    <type>Studio</type>
+    <town>София</town>
+    <location><latitude>42.1354</latitude><longitude>24.7453</longitude></location>
+    <beds>0</beds>
+    <url><en>https://agency.example.com/en/property/A-12</en></url>
+    <features><feature>Balcony</feature></features>
+  </property>
+  <!-- States that there is no parking. -->
+  <property>
+    <id>A-13</id>
+    <price>99000</price>
+    <currency>EUR</currency>
+    <price_freq>sale</price_freq>
+    <type>Penthouse</type>
+    <town>Sofia</town>
+    <location_detail>Lozenets</location_detail>
+    <url><en>https://agency.example.com/en/property/A-13</en></url>
+    <features><feature><en>No parking</en></feature></features>
+  </property>
+  <!-- A monthly rental, furnished. -->
+  <property>
+    <id>R-1</id>
+    <price>700</price>
+    <currency>EUR</currency>
+    <price_freq>month</price_freq>
+    <type>Apartment</type>
+    <town>Sofia</town>
+    <location_detail>Mladost 1</location_detail>
+    <beds>1</beds>
+    <surface_area><built>62</built></surface_area>
+    <url><en>https://agency.example.com/en/rent/R-1</en></url>
+    <features><feature><en>Furnished</en></feature></features>
+  </property>
+  <!-- A monthly rental, unfurnished. -->
+  <property>
+    <id>R-2</id>
+    <price>650</price>
+    <currency>EUR</currency>
+    <price_freq>month</price_freq>
+    <type>Flat</type>
+    <town>Sofia</town>
+    <url><en>https://agency.example.com/en/rent/R-2</en></url>
+    <desc><en>Unfurnished, long let.</en></desc>
+  </property>
+  <!-- Left out: link is not https. -->
+  <property>
+    <id>X-1</id>
+    <price>140000</price>
+    <currency>EUR</currency>
+    <price_freq>sale</price_freq>
+    <type>Apartment</type>
+    <town>Sofia</town>
+    <url><en>http://agency.example.com/en/property/X-1</en></url>
+  </property>
+  <!-- Left out: no currency. -->
+  <property>
+    <id>X-2</id>
+    <price>140000</price>
+    <price_freq>sale</price_freq>
+    <type>Apartment</type>
+    <town>Sofia</town>
+    <url><en>https://agency.example.com/en/property/X-2</en></url>
+  </property>
+  <!-- Left out: price on request. -->
+  <property>
+    <id>X-3</id>
+    <price>0</price>
+    <currency>EUR</currency>
+    <price_freq>sale</price_freq>
+    <type>Apartment</type>
+    <town>Sofia</town>
+    <url><en>https://agency.example.com/en/property/X-3</en></url>
+  </property>
+  <!-- Left out: another city. -->
+  <property>
+    <id>X-4</id>
+    <price>90000</price>
+    <currency>EUR</currency>
+    <price_freq>sale</price_freq>
+    <type>Apartment</type>
+    <town>Plovdiv</town>
+    <url><en>https://agency.example.com/en/property/X-4</en></url>
+  </property>
+  <!-- Left out: weekly holiday rent. -->
+  <property>
+    <id>X-5</id>
+    <price>300</price>
+    <currency>EUR</currency>
+    <price_freq>week</price_freq>
+    <type>Apartment</type>
+    <town>Sofia</town>
+    <url><en>https://agency.example.com/en/rent/X-5</en></url>
+  </property>
+  <!-- Left out: the same id twice. -->
+  <property>
+    <id>007</id>
+    <price>1</price>
+    <currency>EUR</currency>
+    <price_freq>sale</price_freq>
+    <type>Apartment</type>
+    <town>Sofia</town>
+    <url><en>https://agency.example.com/en/property/dup</en></url>
+  </property>
+</root>

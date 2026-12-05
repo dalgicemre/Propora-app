@@ -75,11 +75,11 @@
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "test:coverage": "jest --coverage",
-    "test:functions": "deno test --config supabase/functions/deno.json supabase/functions",
+    "test:functions": "deno test --config supabase/functions/deno.json --allow-read=supabase/functions supabase/functions",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "doctor": "expo-doctor",
-    "check:functions": "deno check --config supabase/functions/deno.json supabase/functions/delete-account/index.ts supabase/functions/revenuecat-webhook/index.ts supabase/functions/search-assistant/index.ts && deno lint --config supabase/functions/deno.json supabase/functions",
+    "check:functions": "deno check --config supabase/functions/deno.json supabase/functions/delete-account/index.ts supabase/functions/revenuecat-webhook/index.ts supabase/functions/search-assistant/index.ts supabase/functions/listings-feed/index.ts && deno lint --config supabase/functions/deno.json supabase/functions",
     "check": "npm run typecheck && npm run lint && npm test",
     "test:db": "node supabase/tests/rls.check.mjs",
     "build:web-preview": "node scripts/build-web-preview.mjs"

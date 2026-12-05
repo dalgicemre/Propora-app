@@ -9,7 +9,8 @@
  * Otherwise, or when the call fails, the app reads the request on the device.
  */
 import { useAuth } from '@/data/auth';
-import { isSupabaseConfigured, supabase } from '@/data/supabase';
+import { callFunction } from '@/data/functions';
+import { isSupabaseConfigured } from '@/data/supabase';
 
 import { acceptPlan, assistantRequestSchema, type AssistantPlan, type AssistantRequest } from './plan';
 
@@ -20,10 +21,21 @@ export function remoteAssistantStatus(): 'ready' | RemoteUnavailable {
   return useAuth.getState().session ? 'ready' : 'signed_out';
 }
 
+export type RemoteFailure = 'not_configured' | 'signed_out' | 'invalid_request' | 'unavailable' | 'busy' | 'invalid_plan' | 'timeout';
+
 export class RemoteAssistantError extends Error {
-  constructor(readonly code: 'invalid_request' | 'unavailable' | 'invalid_plan' | 'timeout') {
+  constructor(readonly code: RemoteFailure) {
     super(code);
   }
+}
+
+/** The search-assistant function's error codes, in the app's terms. */
+function failureFor(code: string, status: number | undefined): RemoteFailure {
+  if (code === 'not_configured' || code === 'invalid_request' || code === 'busy') return code;
+  if (status === 401) return 'signed_out';
+  // The model gave no usable plan (no action, refused, cut off or malformed).
+  if (code === 'no_action' || code === 'refused' || code === 'truncated' || code === 'invalid_plan') return 'invalid_plan';
+  return 'unavailable';
 }
 
 const TIMEOUT_MS = 20_000;
@@ -31,11 +43,16 @@ const TIMEOUT_MS = 20_000;
 export async function interpretRemotely(request: AssistantRequest): Promise<AssistantPlan> {
   const body = assistantRequestSchema.safeParse(request);
   if (!body.success) throw new RemoteAssistantError('invalid_request');
-  if (!supabase) throw new RemoteAssistantError('unavailable');
-  const timeout = new Promise<never>((_, reject) => setTimeout(() => reject(new RemoteAssistantError('timeout')), TIMEOUT_MS));
-  const call = supabase.functions.invoke<{ plan?: unknown }>('search-assistant', { body: body.data });
-  const { data, error } = await Promise.race([call, timeout]);
-  if (error || !data?.plan) throw new RemoteAssistantError('unavailable');
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new RemoteAssistantError('timeout')), TIMEOUT_MS);
+  });
+  const answer = await Promise.race([callFunction<{ plan?: unknown }>('search-assistant', body.data), timeout]).finally(() =>
+    clearTimeout(timer),
+  );
+  if (!answer.ok) throw new RemoteAssistantError(failureFor(answer.code, answer.status));
+  const data = answer.data;
+  if (!data.plan) throw new RemoteAssistantError('invalid_plan');
   // The server has validated the plan; it is checked again here against what this screen shows.
   const accepted = acceptPlan(data.plan, {
     resultCount: request.results.length,
