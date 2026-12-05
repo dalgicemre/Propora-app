@@ -14,7 +14,7 @@ import { KeyValue } from '@/components/common/KeyValue';
 import { NotFoundView } from '@/components/common/StateViews';
 import { AnalysisRow } from '@/components/lists/AnalysisRow';
 import { useListingFacts } from '@/components/lists/ListingCard';
-import { Badge, Button, Card, Icon, Screen, Section, Skeleton, Text } from '@/components/ui';
+import { Badge, Button, Card, Icon, ListRow, Screen, Section, Skeleton, Text } from '@/components/ui';
 import { useAnalyses } from '@/data/hooks';
 import { countryName } from '@/domain/reference';
 import { pricePerSqm } from '@/features/listings/filter';
@@ -264,6 +264,20 @@ function ListingDetail({ listing }: { readonly listing: Listing }) {
           {rows.map((r) => (
             <KeyValue key={r.label} label={r.label} value={r.value} />
           ))}
+        </Card>
+      </Section>
+
+      {/* Mortgage tools live here, on the property, not on Discover. */}
+      <Section title={t('listings.financing')}>
+        <Card padded={false} style={{ paddingHorizontal: spacing.lg }}>
+          <ListRow
+            icon="calculator"
+            title={t('listings.mortgage')}
+            subtitle={t('listings.mortgageHint')}
+            divider={false}
+            onPress={() => router.push({ pathname: '/calculator', params: { mode: 'mortgage', price: listing.price, currency: listing.currency } })}
+            testID="listing-mortgage"
+          />
         </Card>
       </Section>
 

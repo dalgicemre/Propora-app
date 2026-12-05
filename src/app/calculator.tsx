@@ -31,12 +31,15 @@ import { useTheme } from '@/theme/ThemeProvider';
 type Mode = 'yield' | 'mortgage';
 
 export default function CalculatorScreen() {
-  const params = useLocalSearchParams<{ mode?: Mode }>();
+  // From a listing: the mortgage starts at its asking price, in its currency.
+  const params = useLocalSearchParams<{ mode?: Mode; price?: string; currency?: string }>();
   const [mode, setMode] = useState<Mode>(params.mode === 'mortgage' ? 'mortgage' : 'yield');
   const reportingCurrency = useSettings((s) => s.reportingCurrency);
-  const [currency, setCurrency] = useState(reportingCurrency);
-  const { t } = useTranslation();
   const currencyOptions = useCurrencyOptions();
+  const listingCurrency = currencyOptions.some((o) => o.value === params.currency) ? params.currency : undefined;
+  const listingPrice = listingCurrency && params.price && isPositiveNumber(params.price) ? params.price : undefined;
+  const [currency, setCurrency] = useState(listingCurrency ?? reportingCurrency);
+  const { t } = useTranslation();
 
   return (
     <Screen underHeader testID="calculator-screen">
@@ -52,7 +55,7 @@ export default function CalculatorScreen() {
         />
         <SelectField label={t('analyzer.currency')} value={currency} options={currencyOptions} onChange={setCurrency} />
       </Section>
-      {mode === 'yield' ? <YieldCalculator currency={currency} /> : <MortgageCalculator currency={currency} />}
+      {mode === 'yield' ? <YieldCalculator currency={currency} /> : <MortgageCalculator currency={currency} listingPrice={currency === listingCurrency ? listingPrice : undefined} />}
     </Screen>
   );
 }
@@ -168,11 +171,19 @@ function YieldCalculator({ currency }: { readonly currency: string }) {
   );
 }
 
-function MortgageCalculator({ currency }: { readonly currency: string }) {
+function isPositiveNumber(v: string): boolean {
+  try {
+    return D(v).greaterThan(0);
+  } catch {
+    return false;
+  }
+}
+
+function MortgageCalculator({ currency, listingPrice }: { readonly currency: string; readonly listingPrice?: string }) {
   const { t } = useTranslation();
   const fmt = useFormat();
   const { colors, spacing } = useTheme();
-  const [amount, setAmount] = useState<string>();
+  const [amount, setAmount] = useState<string | undefined>(listingPrice);
   const [rate, setRate] = useState<string>();
   const [term, setTerm] = useState<string | undefined>('25');
   const [io, setIo] = useState<string>();
@@ -203,7 +214,14 @@ function MortgageCalculator({ currency }: { readonly currency: string }) {
   return (
     <>
       <Section>
-        <NumberField label={t('calculator.loanAmount')} value={amount} onChange={setAmount} suffix={currency} testID="mortgage-amount" />
+        <NumberField
+          label={t('calculator.loanAmount')}
+          value={amount}
+          onChange={setAmount}
+          suffix={currency}
+          hint={listingPrice ? t('calculator.loanFromListing', { price: fmt.money(listingPrice, currency, { wholeUnits: true }) }) : undefined}
+          testID="mortgage-amount"
+        />
         <View style={{ flexDirection: 'row', gap: spacing.md }}>
           <View style={{ flex: 1 }}>
             <NumberField label={t('calculator.rate')} mode="percent" value={rate} onChange={setRate} testID="mortgage-rate" />
