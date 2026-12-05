@@ -28,17 +28,29 @@ function formatter(locale: string, options: Intl.NumberFormatOptions): Intl.Numb
   return f;
 }
 
+/** Languages that write the currency sign after the amount, as listings and people do: "150.000 €" in Turkish. */
+const SIGN_AFTER = new Set(['tr']);
+
 export function formatMoney(amount: Numeric, currency: string, locale: string, options: MoneyFormatOptions = {}): string {
   const digits = options.wholeUnits || options.compact ? 0 : minorUnits(currency);
   const value = D(amount).toDecimalPlaces(digits, 4).toNumber();
-  return formatter(locale, {
+  const f = formatter(locale, {
     style: 'currency',
     currency,
     notation: options.compact ? 'compact' : 'standard',
     maximumFractionDigits: options.compact ? 1 : digits,
     minimumFractionDigits: options.compact ? 0 : digits,
     signDisplay: options.signed ? 'exceptZero' : 'auto',
-  }).format(value);
+  });
+  if (!SIGN_AFTER.has(locale.split('-')[0]!.toLowerCase())) return f.format(value);
+  const parts = f.formatToParts(value);
+  const sign = parts.find((p) => p.type === 'currency')?.value;
+  const number = parts
+    .filter((p) => p.type !== 'currency')
+    .map((p) => p.value)
+    .join('')
+    .trim();
+  return sign ? `${number}\u00A0${sign}` : number;
 }
 
 /** Format a decimal fraction as a percentage: 0.0625 → "6.25%". */

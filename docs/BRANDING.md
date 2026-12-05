@@ -44,17 +44,19 @@ The development and preview profiles in `eas.json` add `.development` and `.prev
 
 ## Colours
 
-The five brand colours:
+The brand colours:
 
 | Name | Default | Role |
 | --- | --- | --- |
 | `midnight` | `#0B1420` | Dark backgrounds, text on light backgrounds |
-| `champagne` | `#DFC38C` | Accent (highlights, active tab, key figures in dark mode) |
+| `champagne` | `#DFC38C` | Report header rule |
+| `sage` | `#4E7D63` | Accent in light mode: highlights, selected states, active tab (as `#2E5E46` for text) |
+| `sageLight` | `#8CC2A1` | Accent and primary action in dark mode |
 | `ivory` | `#F6F3ED` | Light backgrounds, text on dark backgrounds |
 | `emerald` | `#39A17B` | Positive values |
 | `slate` | `#94A3B8` | Secondary text and borders |
 
-`src/theme/colors.ts` derives every semantic colour for light and dark mode from these five. The contrast test (`src/theme/__tests__/contrast.test.ts`) checks that text stays readable (WCAG AA). If a new palette fails it, adjust the derived tokens in `colors.ts` rather than turning the test off.
+`src/theme/colors.ts` derives every semantic colour for light and dark mode from these. The contrast test (`src/theme/__tests__/contrast.test.ts`) checks that text stays readable (WCAG AA). If a new palette fails it, adjust the derived tokens in `colors.ts` rather than turning the test off.
 
 Do not copy another company's colours, logo or visual style.
 

@@ -21,7 +21,11 @@ describe('format', () => {
   });
 
   it('formats for Turkish users', () => {
-    expect(nbsp(formatMoney('1234.5', 'TRY', 'tr-TR'))).toMatch(/1\.234,50/);
+    expect(nbsp(formatMoney('1234.5', 'TRY', 'tr-TR'))).toBe('1.234,50 ₺');
+    // The sign after the amount, as Turkish listings write prices: "Aynı mahallede, 8.000 € daha uygun."
+    expect(nbsp(formatMoney('8000', 'EUR', 'tr-TR', { wholeUnits: true }))).toBe('8.000 €');
+    expect(nbsp(formatMoney(D('-2034.62'), 'EUR', 'tr', { signed: true }))).toBe('-2.034,62 €');
+    expect(nbsp(formatMoney('1250000', 'EUR', 'tr-TR', { compact: true }))).toBe('1,3 Mn €');
   });
 
   it('formats compact headline figures', () => {

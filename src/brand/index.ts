@@ -26,6 +26,10 @@ export interface BrandConfig {
     /** Text and primary actions in light mode: a warm, deep charcoal. */
     readonly charcoal: string;
     readonly champagne: string;
+    /** The accent: a restrained green for highlights, selected states and links. */
+    readonly sage: string;
+    /** The accent on dark backgrounds. */
+    readonly sageLight: string;
     readonly ivory: string;
     readonly emerald: string;
     readonly slate: string;
