@@ -23,6 +23,8 @@ export interface BrandConfig {
   readonly marketing: { readonly slogans: readonly string[] };
   readonly palette: {
     readonly midnight: string;
+    /** Text and primary actions in light mode: a warm, deep charcoal. */
+    readonly charcoal: string;
     readonly champagne: string;
     readonly ivory: string;
     readonly emerald: string;
