@@ -1,0 +1,53 @@
+# Acceptance flow: Discover opens on listings that fit the saved preferences
+# (the labelled sample preferences while only demo listings exist), and a
+# spoken or typed change re-ranks the same list and marks the preference it
+# changed. Typed here; speech needs a real microphone (see docs/ASSISTANT.md).
+appId: ${APP_ID || "com.propora.app.development"}
+name: Open Discover on the saved preferences, then put parking first
+---
+- clearState
+- launchApp
+- tapOn:
+    id: "onboarding-start"
+- tapOn:
+    id: "onboarding-skip"
+- tapOn:
+    id: "onboarding-home"
+- tapOn: "Discover"
+# The first listing's photo, price and neighbourhood, with the preferences above it.
+- assertVisible:
+    id: "discover-city"
+- assertVisible:
+    id: "criterion-price"
+- assertVisible:
+    id: "assistant-demo-notice"
+- assertVisible:
+    id: "assistant-result-1-price"
+- assertVisible:
+    id: "assistant-result-1-sample"
+# A change to the same list: parking preferred, marked as changed.
+- tapOn:
+    id: "assistant-text"
+- inputText: "Put the ones with parking first"
+- hideKeyboard
+- tapOn:
+    id: "assistant-send"
+- assertVisible:
+    id: "criterion-parking-changed"
+- assertVisible: "Changed: Parking preferred.*"
+- scrollUntilVisible:
+    element:
+      id: "assistant-result-1-reason"
+- assertVisible: ".*stated in the listing"
+# Mortgage tools are on the listing, not on Discover.
+- assertNotVisible:
+    id: "mortgage-amount"
+- tapOn:
+    id: "assistant-result-1-price"
+- scrollUntilVisible:
+    element:
+      id: "listing-mortgage"
+- tapOn:
+    id: "listing-mortgage"
+- assertVisible:
+    id: "mortgage-amount"

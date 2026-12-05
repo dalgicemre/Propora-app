@@ -28,8 +28,6 @@ name: Search by conversation, then save, compare and check the rent evidence
 - assertVisible:
     id: "criterion-parking"
 - assertVisible:
-    id: "assistant-parking-basis"
-- assertVisible:
     id: "assistant-demo-notice"
 # Follow-up: only the upper budget changes.
 - tapOn:

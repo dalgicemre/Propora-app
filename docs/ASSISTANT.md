@@ -1,15 +1,24 @@
 # Property search by voice and text
 
-Discover opens with a search you can speak or type, in Turkish or English. This document explains how it works, what it needs to run with real listings and the AI model, and what has been tested.
+Discover opens on the listings that fit the user's saved preferences, with a search you can speak or type, in Turkish or English. This document explains how it works, what it needs to run with real listings and the AI model, and what has been tested.
 
 ## What the user sees
 
-1. A large **microphone** button and a **text field**, with a Türkçe / English switch for speech.
-2. Tapping the microphone asks for microphone permission the first time. While listening, the words appear as they are heard, with **Stop** (keep what was heard) and **Cancel** (drop it).
-3. The transcript goes into the text field and the search runs at once. The user can correct the text and send it again.
-4. The criteria the app understood appear as **chips** (city, for sale, type, price range, size, purpose, parking, order). Tapping a chip opens the full filters; × removes it.
-5. Results are **numbered** (#1, #2, …). Follow-ups can refer to these numbers ("ikinciyi", "the second one", "2. ilan") or to the selected listing ("bunun", "this one").
-6. If permission is denied or the device has no speech recognition, a message says so and typing keeps working.
+Top to bottom, on a 390 × 844 iPhone screen the first listing's photo, price and neighbourhood are visible without scrolling:
+
+1. The **city** ("Sofya, Bulgaristan") and the saved-listings bookmark.
+2. A short heading in Newsreader: "Tercihlerinize uyan ilanlar" ("Satılık ilanlar" when no preference is set).
+3. One **search field** with a **microphone** and a TR / EN switch for speech. Tapping the microphone asks for permission the first time; while listening, the words appear as they are heard, with **Stop** (keep what was heard) and **Cancel** (drop it). The transcript goes into the field and runs at once; the user can correct it and send it again.
+4. The saved **preferences as chips**, in the user's words: "Daire", "100–150 bin €", "1+1 / 2+1", "Kiralık yatırım", "Otopark tercihi". Tapping a chip opens it in a sheet to change or remove; the last chip opens every filter. A chip that the last request changed is marked (a dot and a tint, and "Değişti" for screen readers).
+5. Where the listings come from. With demo listings, a **Tasarım önizlemesi** (design preview) note says they are samples and no live source is connected; each card has an "Örnek" label. If the live feed does not answer, Discover says why, keeps the preferences on screen, and offers to try again (or to sign in), or to open the labelled design preview. Sample listings never stand in for live ones without that step.
+6. The last exchange with the assistant: the request in quotes, and the reply beside an accent rule. Earlier messages open on request.
+7. The **list**: a count and its order ("12 satılık ilan · otoparkı belirtilenler önce"), then one card per listing: photo, price and price per m², neighbourhood, layout in the user's convention ("1+1") with area and floor and the source's own words ("ilanda “двустаен”"), and **one factual reason** it fits (a garage stated in the listing, the metro distance when sorted by the metro, how far under the budget, …). When parking or the metro was asked about and the listing does not state it, the card says so. Cards are **numbered** (#1, #2, …); follow-ups can refer to these numbers ("ikinciyi", "the second one", "2. ilan") or to the selected listing ("bunun", "this one").
+8. Saying or typing "otoparklıları öne al" changes the same list: parking becomes a preference, listings that state parking come first and none are dropped, and the "Otopark tercihi" chip is marked as changed.
+9. If permission is denied or the device has no speech recognition, a message says so and typing keeps working.
+
+Mortgage tools are not on Discover. A listing's page has **Kredi ödemesini hesapla**, which opens the mortgage calculator filled in with the asking price (labelled as such; the down payment and the rate are the user's).
+
+Demo listings have no photos. Their cards show a drawing of a block built from the listing's own floor data (the flat's floor highlighted), labelled "Örnek ilan: fotoğraf yok". Live listings show the source's first photo; a live listing without one says "Kaynakta fotoğraf yok".
 
 ## How a request is read
 
@@ -90,16 +99,19 @@ No audio is stored. The words of a request stay on the device unless the AI assi
 
 **Simulated speech** replaces the browser's speech recognition with a test double that reports listening, interim words, a final transcript, silence or denial. It tests the app's handling of each state, not real recognition. **Headless Chromium** with its real recognizer and no microphone stays in "asking for permission" with Cancel available, so a missing microphone cannot leave the user stuck.
 
-**Not yet tested:** a real microphone on a phone or in a desktop browser, the AI model itself (no key in the test environment), and a real feed (no agreement yet). The Maestro flow `.maestro/06-assistant-search.yaml` runs the typed conversation on a development build.
+**Not yet tested:** a real microphone on a phone or in a desktop browser, the AI model itself (no key in the test environment), a real feed (no agreement yet), and real listing photos. The Maestro flows `.maestro/06-assistant-search.yaml` and `.maestro/07-discover-preferences.yaml` run the typed conversation and the parking change on a development build; they have not been run on a device yet.
+
+The Discover layout was checked in the web preview at 390 × 844 (iPhone-size, light and dark, Turkish and English): the opening screen, the parking change, the chip editor, the live-feed-unavailable state (a local build whose feed address cannot answer), and the mortgage entry on a listing.
 
 ### Try it yourself
 
 1. Open the web preview on your phone, or run the app.
-2. Discover → type or say: *Sofya’da yüz ila yüz elli bin euro arasında, kiraya vermek için bir artı bir veya iki artı bir daire bul. Otopark olursa iyi olur.* → 12 demo results, confirmed parking first.
-3. *Üst sınırı yüz altmış beş bine çıkar* → 14 results; only the upper limit changed.
-4. *Metroya yakın olanları öne al* → #1 is in Mladost 1, about 360 m from Musagenitsa.
-5. *İkinciyi kaydet ve birinciyle karşılaştır* → #2 is saved (see Saved) and compared with #1.
-6. *Bunun kira tahmini neye dayanıyor?* → about €716 a month from 4 demo comparables, labelled as asking rents.
-7. *Otopark şart* → only listings with confirmed parking.
-8. Open a Poligona listing's rent card → "not enough rent evidence"; enter 700 as your rent and 1,200 as yearly costs → gross 6.94 %, net 5.60 %.
-9. Deny the microphone when asked → a message, and typing still works.
+2. Discover opens on the sample preferences (Daire · 100–150 bin € · 1+1 / 2+1 · Kiralık yatırım). Say or type *otoparklıları öne al* → "Otopark tercihi" is added and marked, and listings that state parking move to the top.
+3. Type or say: *Sofya’da yüz ila yüz elli bin euro arasında, kiraya vermek için bir artı bir veya iki artı bir daire bul. Otopark olursa iyi olur.* → 12 demo results, confirmed parking first.
+4. *Üst sınırı yüz altmış beş bine çıkar* → 14 results; only the upper limit changed.
+5. *Metroya yakın olanları öne al* → #1 is in Mladost 1, about 360 m from Musagenitsa.
+6. *İkinciyi kaydet ve birinciyle karşılaştır* → #2 is saved (see Saved) and compared with #1.
+7. *Bunun kira tahmini neye dayanıyor?* → about €716 a month from 4 demo comparables, labelled as asking rents.
+8. *Otopark şart* → only listings with confirmed parking.
+9. Open a Poligona listing's rent card → "not enough rent evidence"; enter 700 as your rent and 1,200 as yearly costs → gross 6.94 %, net 5.60 %.
+10. Deny the microphone when asked → a message, and typing still works.

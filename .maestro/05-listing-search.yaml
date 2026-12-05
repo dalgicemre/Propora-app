@@ -13,11 +13,13 @@ name: Find a property and analyze it
 - tapOn:
     id: "onboarding-home"
 - tapOn: "Discover"
-# The full search screen opens from "All filters" under the assistant.
+# The full search screen opens from the filters chip after the preferences,
+# holding the same preferences; this flow starts from none.
 - tapOn:
     id: "assistant-all-filters"
 - assertVisible:
     id: "listings-demo-banner"
+- tapOn: "Clear filters"
 - tapOn:
     id: "listings-query"
 - inputText: "Apartments for sale in Sofia, €100,000–€150,000, with one or two bedrooms and parking"
