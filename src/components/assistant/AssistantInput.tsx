@@ -1,16 +1,18 @@
 /**
- * The request box on Discover: a large microphone, a text field and a send
- * button. Speech fills the same field the user types in; the transcript
- * stays there so a misheard word can be corrected and sent again.
+ * The search field on Discover: one line to type a search or a change
+ * ("otoparklıları öne al"), with the microphone inside it. Speech fills the
+ * same field; the transcript stays there so a misheard word can be corrected
+ * and sent again. Listening, stop, cancel and errors show right under it.
  */
 import { useState } from 'react';
-import { ActivityIndicator, Linking, Platform, Pressable, View } from 'react-native';
+import { ActivityIndicator, Linking, Platform, Pressable, TextInput, View } from 'react-native';
 
-import { Button, Card, Icon, Segmented, Text, TextField } from '@/components/ui';
+import { Button, Card, Icon, Text } from '@/components/ui';
 import { brand } from '@/brand';
 import { useVoiceInput, type VoiceLanguage, type VoiceStatus } from '@/features/assistant/useVoiceInput';
 import { useTranslation } from '@/i18n';
 import { useTheme } from '@/theme/ThemeProvider';
+import { fontFamilies } from '@/theme/tokens';
 
 export interface AssistantInputProps {
   readonly busy: boolean;
@@ -25,6 +27,7 @@ export function AssistantInput({ busy, onSubmit }: AssistantInputProps) {
   const [text, setText] = useState('');
   /** The field holds a transcript the user has not changed. */
   const [fromVoice, setFromVoice] = useState(false);
+  const [focused, setFocused] = useState(false);
   const [language, setLanguage] = useState<VoiceLanguage>(i18n.language === 'tr' ? 'tr' : 'en');
 
   const voice = useVoiceInput((transcript) => {
@@ -34,6 +37,7 @@ export function AssistantInput({ busy, onSubmit }: AssistantInputProps) {
     onSubmit(transcript, 'voice');
   });
   const active = ACTIVE.includes(voice.status);
+  const hasText = text.trim().length > 0;
 
   const send = () => {
     const value = text.trim();
@@ -44,8 +48,89 @@ export function AssistantInput({ busy, onSubmit }: AssistantInputProps) {
   };
 
   return (
-    <View style={{ gap: spacing.md }} testID="assistant-input">
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+    <View style={{ gap: spacing.sm }} testID="assistant-input">
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          minHeight: 50,
+          paddingLeft: spacing.md,
+          paddingRight: 5,
+          gap: spacing.xs,
+          borderRadius: radii.pill,
+          borderWidth: 1,
+          borderColor: focused ? colors.text : colors.borderStrong,
+          backgroundColor: colors.surface,
+        }}
+        testID="assistant-panel"
+      >
+        <Icon name="search" size={18} color={colors.textSecondary} />
+        <TextInput
+          value={text}
+          onChangeText={(v) => {
+            setText(v);
+            setFromVoice(false);
+          }}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          onSubmitEditing={send}
+          placeholder={t('discover.searchPlaceholder')}
+          placeholderTextColor={colors.textTertiary}
+          accessibilityLabel={t('discover.searchLabel')}
+          returnKeyType="search"
+          submitBehavior="blurAndSubmit"
+          // react-native-web reads the older prop (without it Enter adds a line), and a
+          // textarea starts two rows tall unless told otherwise.
+          {...(Platform.OS === 'web' ? ({ blurOnSubmit: true, rows: 1 } as object) : null)}
+          multiline
+          maxFontSizeMultiplier={1.6}
+          testID="assistant-text"
+          style={{
+            flex: 1,
+            minHeight: 44,
+            maxHeight: 110,
+            paddingVertical: 12,
+            fontFamily: fontFamilies.regular,
+            fontSize: 15,
+            lineHeight: 20,
+            color: colors.text,
+            ...(Platform.OS === 'web' ? { outlineStyle: 'none' as never } : null),
+          }}
+        />
+        {hasText ? (
+          <Pressable
+            onPress={send}
+            disabled={busy}
+            accessibilityRole="button"
+            accessibilityLabel={t('assistant.send')}
+            accessibilityState={{ disabled: busy, busy }}
+            testID="assistant-send"
+            style={({ pressed }) => ({
+              width: 40,
+              height: 40,
+              borderRadius: radii.pill,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: colors.primary,
+              opacity: pressed ? 0.85 : busy ? 0.5 : 1,
+            })}
+          >
+            {busy ? <ActivityIndicator size="small" color={colors.onPrimary} /> : <Icon name="send" size={17} color={colors.onPrimary} />}
+          </Pressable>
+        ) : (
+          <Pressable
+            onPress={() => setLanguage((l) => (l === 'tr' ? 'en' : 'tr'))}
+            disabled={active}
+            accessibilityRole="button"
+            accessibilityLabel={t('discover.speechLanguage', { language: t(`assistant.languageOption.${language}`) })}
+            testID="assistant-voice-language"
+            style={({ pressed }) => ({ minWidth: 36, height: 44, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
+          >
+            <Text variant="caption" weight="semibold" color="textSecondary">
+              {language.toUpperCase()}
+            </Text>
+          </Pressable>
+        )}
         <Pressable
           testID="assistant-mic"
           accessibilityRole="button"
@@ -54,31 +139,24 @@ export function AssistantInput({ busy, onSubmit }: AssistantInputProps) {
           disabled={busy && !active}
           onPress={() => (active ? voice.stop() : void voice.start(language))}
           style={({ pressed }) => ({
-            width: 64,
-            height: 64,
+            width: 40,
+            height: 40,
             borderRadius: radii.pill,
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: active ? colors.negative : colors.primary,
+            backgroundColor: active ? colors.negative : hasText ? 'transparent' : colors.primary,
             opacity: pressed ? 0.85 : busy && !active ? 0.5 : 1,
           })}
         >
-          <Icon name={active ? 'stop' : 'mic'} size={28} color={colors.onPrimary} />
+          <Icon name={active ? 'stop' : 'mic'} size={20} color={active || !hasText ? colors.onPrimary : colors.text} />
         </Pressable>
-        <View style={{ flex: 1, gap: spacing.xs }}>
-          <Text variant="headline">{active ? t('assistant.voice.stop') : t('assistant.voice.start')}</Text>
-          <Segmented
-            size="sm"
-            accessibilityLabel={t('assistant.voice.language')}
-            value={language}
-            onChange={(v) => setLanguage(v)}
-            options={[
-              { value: 'tr', label: t('assistant.languageOption.tr') },
-              { value: 'en', label: t('assistant.languageOption.en') },
-            ]}
-          />
-        </View>
       </View>
+
+      {fromVoice && hasText ? (
+        <Text variant="caption" color="textSecondary" testID="assistant-voice-review">
+          {t('assistant.voice.review')}
+        </Text>
+      ) : null}
 
       <VoiceStatusLine
         status={voice.status}
@@ -90,30 +168,6 @@ export function AssistantInput({ busy, onSubmit }: AssistantInputProps) {
         onDismiss={voice.dismiss}
       />
 
-      <TextField
-        label={t('assistant.inputLabel')}
-        value={text}
-        placeholder={t('assistant.placeholder')}
-        onChangeText={(v) => {
-          setText(v);
-          setFromVoice(false);
-        }}
-        onSubmitEditing={send}
-        returnKeyType="search"
-        submitBehavior="blurAndSubmit"
-        multiline
-        hint={fromVoice && text ? t('assistant.voice.review') : undefined}
-        testID="assistant-text"
-      />
-      <Button
-        label={t('assistant.send')}
-        icon="send"
-        disabled={!text.trim() || busy}
-        loading={busy}
-        onPress={send}
-        testID="assistant-send"
-      />
-      {/* Keeps the colour of the spinner consistent with the button when the device reads the request. */}
       {busy ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }} accessibilityLiveRegion="polite">
           <ActivityIndicator size="small" color={colors.textSecondary} />

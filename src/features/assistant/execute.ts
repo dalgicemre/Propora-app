@@ -111,7 +111,9 @@ export function executePlan(input: ExecutionInput): ExecutionResult {
         if (action.mode === 'new' && !input.plan.actions.some((a) => a.type === 'sort')) criteria = { ...criteria, sort: 'price_asc' };
         criteriaChanged = criteriaChanged || JSON.stringify(before) !== JSON.stringify(criteria);
         searched = true;
-        outcomes.push({ kind: 'search', mode: action.mode, changed: Object.keys(action.patch) as (keyof CriteriaPatch)[] });
+        // Only what now differs: restating a preference the search already has is not a change.
+        const changed = (Object.keys(action.patch) as (keyof CriteriaPatch)[]).filter((k) => JSON.stringify(before[k]) !== JSON.stringify(criteria[k]));
+        outcomes.push({ kind: 'search', mode: action.mode, changed });
         break;
       }
       case 'sort':

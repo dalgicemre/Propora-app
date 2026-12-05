@@ -6,9 +6,9 @@
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
-import { Badge, Card, Text } from '@/components/ui';
+import { Badge, Card, Text, type BadgeTone } from '@/components/ui';
 import { useAssistantStore } from '@/features/assistant/store';
-import { parkingStatus, pricePerSqm } from '@/features/listings/filter';
+import { parkingStatus, pricePerSqm, type ParkingStatus } from '@/features/listings/filter';
 import { useMetroLabel } from '@/features/listings/metro/useMetroLabel';
 import { DEFAULT_VACANCY, estimateRent, listingYields } from '@/features/listings/rentEvidence';
 import type { Listing, RentalListing } from '@/features/listings/types';
@@ -16,7 +16,8 @@ import { useFormat } from '@/hooks/useFormat';
 import { useTranslation } from '@/i18n';
 import { useTheme } from '@/theme/ThemeProvider';
 
-import { PARKING_TONE } from './ResultRow';
+const PARKING_TONE: Readonly<Record<ParkingStatus, BadgeTone>> = { confirmed: 'positive', none: 'negative', unknown: 'neutral' };
+
 
 interface Item {
   readonly listing: Listing;

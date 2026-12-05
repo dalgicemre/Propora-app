@@ -109,7 +109,7 @@ export function composeReply(outcomes: readonly Outcome[], c: ReplyContext): str
           parts.push(t('assistant.reply.searchNew', { count, criteria: chips }));
         } else {
           const changes = o.changed.map((field) => changeLabel(field, c)).filter(Boolean).join(', ');
-          parts.push(t('assistant.reply.searchRefine', { changes, count }));
+          parts.push(changes ? t('assistant.reply.searchRefine', { changes, count }) : t('assistant.reply.searchSame', { count }));
         }
         if (c.criteria.parking === 'preferred' && count) {
           const n = (s: string) => c.results.filter((l) => parkingStatus(l) === s).length;

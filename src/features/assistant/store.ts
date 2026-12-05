@@ -6,6 +6,7 @@
  */
 import { create } from 'zustand';
 
+import type { PreferenceField } from '@/features/discover/presentation';
 import type { YieldAssumptions } from '@/features/listings/rentEvidence';
 
 import type { CriteriaPatch } from './plan';
@@ -46,6 +47,8 @@ interface AssistantState {
   readonly shown: number;
   readonly selectedId?: string;
   readonly busy: boolean;
+  /** Preferences the last request changed, marked on their chips until the next change. */
+  readonly changed: readonly PreferenceField[];
   /** Per listing: the rent, vacancy and costs behind its yields. */
   readonly assumptions: Readonly<Record<string, Partial<YieldAssumptions>>>;
   addTurn(turn: Omit<Turn, 'id'>): void;
@@ -53,6 +56,7 @@ interface AssistantState {
   setSearched(): void;
   select(id: string | undefined): void;
   setBusy(busy: boolean): void;
+  setChanged(fields: readonly PreferenceField[]): void;
   setAssumption(listingId: string, patch: Partial<YieldAssumptions>): void;
   reset(): void;
 }
@@ -68,6 +72,7 @@ export const useAssistantStore = create<AssistantState>()((set) => ({
   shown: PAGE_SIZE,
   selectedId: undefined,
   busy: false,
+  changed: [],
   assumptions: {},
   addTurn: (turn) => set((s) => ({ turns: [...s.turns, { ...turn, id: `t${++counter}` }].slice(-40) })),
   showMore: () => set((s) => ({ shown: s.shown + PAGE_SIZE })),
@@ -75,7 +80,8 @@ export const useAssistantStore = create<AssistantState>()((set) => ({
   setSearched: () => set({ hasSearch: true, shown: PAGE_SIZE }),
   select: (selectedId) => set({ selectedId }),
   setBusy: (busy) => set({ busy }),
+  setChanged: (changed) => set({ changed }),
   setAssumption: (listingId, patch) =>
     set((s) => ({ assumptions: { ...s.assumptions, [listingId]: { ...s.assumptions[listingId], ...patch } } })),
-  reset: () => set({ turns: [], hasSearch: false, shown: PAGE_SIZE, selectedId: undefined, busy: false, assumptions: {} }),
+  reset: () => set({ turns: [], hasSearch: false, shown: PAGE_SIZE, selectedId: undefined, busy: false, changed: [], assumptions: {} }),
 }));

@@ -13,12 +13,13 @@
 import { router } from 'expo-router';
 import { useMemo } from 'react';
 
+import { changedPreferences } from '@/features/discover/presentation';
 import { filterListings } from '@/features/listings/filter';
 import { liveErrorCodeOf, searchListings, useMarketListings, useMarketRentals } from '@/features/listings/providers';
 import { estimateRent } from '@/features/listings/rentEvidence';
 import { useSavedListings } from '@/features/listings/saved';
 import { useListingSearchStore } from '@/features/listings/store';
-import type { Listing, ListingFilters } from '@/features/listings/types';
+import type { Listing, ListingFilters, RentalListing } from '@/features/listings/types';
 import { useFormat } from '@/hooks/useFormat';
 import { useTranslation } from '@/i18n';
 import { track } from '@/lib/analytics';
@@ -34,6 +35,12 @@ import { buildAssistantRequest } from './request';
 import { useAssistantStore, type ClarifyChoice, type InputMethod, type Interpreter } from './store';
 
 const NO_LISTINGS: readonly Listing[] = [];
+const NO_RENTALS: readonly RentalListing[] = [];
+
+/** A search is in effect when the conversation ran one or saved preferences are on screen. */
+function searchInEffect(): boolean {
+  return useAssistantStore.getState().hasSearch || useListingSearchStore.getState().seeded;
+}
 
 export interface AssistantView {
   readonly criteria: ListingFilters;
@@ -44,7 +51,13 @@ export interface AssistantView {
   readonly missingRates: readonly string[];
   /** Every listing of the market in the current mode, before filters (for cards about a listing no longer shown). */
   readonly everything: readonly Listing[];
+  /** Rent evidence for the market in the current mode. */
+  readonly rentals: readonly RentalListing[];
   readonly loading: boolean;
+  /** The listings could not be loaded (a live source that failed). */
+  readonly error: unknown;
+  readonly isError: boolean;
+  retry(): void;
   submit(text: string, input: Exclude<InputMethod, 'choice'>): Promise<void>;
   choose(choice: ClarifyChoice, label: string): void;
 }
@@ -74,14 +87,15 @@ export function useAssistant(): AssistantView {
     const result = executePlan({
       plan,
       criteria,
-      hasSearch: store.hasSearch,
+      hasSearch: searchInEffect(),
       visibleIds,
       selectedId: store.selectedId,
       listings: listingsNow,
       rates,
     });
 
-    if (result.criteriaChanged) useListingSearchStore.setState({ filters: result.criteria });
+    if (result.criteriaChanged) useListingSearchStore.getState().replaceFilters(result.criteria);
+    store.setChanged(result.criteriaChanged ? changedPreferences(criteria, result.criteria) : []);
     if (result.searched) store.setSearched();
     store.select(result.selectedId);
 
@@ -119,7 +133,7 @@ export function useAssistant(): AssistantView {
     try {
       const listingsNow = listings.data ?? (await searchListings(mode, criteria.market));
       const selected = store.selectedId ? listingsNow.find((l) => l.id === store.selectedId) : undefined;
-      const ctx = { criteria, resultCount: shown.length, hasSelection: !!selected, hasSearch: store.hasSearch };
+      const ctx = { criteria, resultCount: shown.length, hasSelection: !!selected, hasSearch: searchInEffect() };
 
       let plan: AssistantPlan | undefined;
       let interpreter: Interpreter = 'device';
@@ -182,7 +196,11 @@ export function useAssistant(): AssistantView {
     shown,
     missingRates: search.missingRates,
     everything: all,
+    rentals: rentals.data ?? NO_RENTALS,
     loading: listings.isLoading,
+    error: listings.error,
+    isError: listings.isError,
+    retry: () => void listings.refetch(),
     submit,
     choose,
   };
