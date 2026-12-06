@@ -1,4 +1,5 @@
 import { SOFIA_DEMO_LISTINGS } from '../demo/sofia';
+import { SOFIA_REFERENCE_LISTINGS } from '../demo/sofiaReference';
 import { dedupeListings, isSameHome } from '../dedupe';
 import type { Listing, ListingSource } from '../types';
 
@@ -69,5 +70,25 @@ describe('dedupeListings', () => {
     // B matches A, C matches B, but C and A are 6% apart in price: three listings, two homes.
     const out = dedupeListings([at(A, { price: '140000' }), at(B, { price: '144000' }), at(C, { price: '148500' })]);
     expect(out).toHaveLength(2);
+  });
+});
+
+describe('the 2nd- and 3rd-floor flats in the same Sofia building', () => {
+  const [floor3, floor2] = SOFIA_REFERENCE_LISTINGS as unknown as [Listing, Listing];
+  const other: ListingSource = { id: 'other', name: 'Other agency', kind: 'demo' };
+
+  it('stay two homes, even when two different sources list them', () => {
+    expect([floor3.floor, floor2.floor]).toEqual([3, 2]);
+    expect([floor3.price, floor3.areaSqm, floor3.building]).toEqual([floor2.price, floor2.areaSqm, floor2.building]);
+    const shown = dedupeListings([floor3, { ...floor2, id: 'other:AD91533BG', source: other, url: 'https://www.example.com/2' }]);
+    expect(shown.map((l) => l.floor)).toEqual([3, 2]);
+    expect(shown.every((l) => !l.alsoListedAt)).toBe(true);
+  });
+
+  it('merge only when it is the same flat, and the card keeps every original link', () => {
+    const shown = dedupeListings([floor3, { ...floor3, id: 'other:AD91534BG', source: other, url: 'https://www.example.com/3' }]);
+    expect(shown).toHaveLength(1);
+    expect(shown[0]!.url).toBe(floor3.url);
+    expect(shown[0]!.alsoListedAt?.map((c) => c.url)).toEqual(['https://www.example.com/3']);
   });
 });

@@ -12,20 +12,22 @@
  *   them in. Tapping it opens the source.
  *
  * Every shape names the source and the site the link goes to, and offers
- * "İlanı aç" whenever there is an original listing. The bookmark adds the
+ * "Orijinal ilanı aç" whenever there is an original listing. The bookmark adds the
  * home to Kısa listem; "Benzerlerini bul" appears when there is something
- * to compare on (a price or a size). When the search asks about parking, the
- * card always says what the source states, "not stated" included.
+ * to compare on (a price or a size). Rooms, floor area and parking are always
+ * there: what the source states, or plainly that it does not state it. A
+ * public auction says so, with its bidding dates, and the source line says
+ * when the source was last checked.
  */
 import type { TFunction } from 'i18next';
 import { memo, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Icon, Text } from '@/components/ui';
-import { caveat, cardDetail, roomLayout, type Lang } from '@/features/discover/presentation';
+import { cardDetail, roomLayout, type Lang } from '@/features/discover/presentation';
 import { cardDetailText } from '@/features/discover/wording';
 import { areaDigits } from '@/features/listings/area';
-import { pricePerSqm } from '@/features/listings/filter';
+import { parkingStatus, pricePerSqm } from '@/features/listings/filter';
 import { placeName } from '@/features/listings/places';
 import { askingPriceText } from '@/features/listings/priceText';
 import { sourceName } from '@/features/listings/sourceName';
@@ -43,6 +45,7 @@ export interface ListingFeedCardProps {
   readonly position?: number;
   /** Base of the card's test ids, e.g. "assistant-result-2". */
   readonly testID: string;
+  /** The search the card is listed in. */
   readonly criteria: ListingFilters;
   readonly selected?: boolean;
   readonly saved: boolean;
@@ -67,7 +70,8 @@ export function useSourceLine(listing: Listing): string {
     .join(' ');
   if (listing.source.fixedCopy) return t('discover.card.fixedCopy', { name, date: fmt.date(listing.source.fixedCopy.copiedOn) });
   if (listing.source.kind === 'demo') return t('discover.card.madeUp', { name });
-  return t('discover.card.live', { name, date: fmt.date(listing.retrievedAt) });
+  // When the source was last checked successfully for this listing: the server's read, never the time on screen.
+  return t('discover.card.live', { name, date: fmt.dateTime(listing.retrievedAt) });
 }
 
 /** What the card cannot show, said plainly: the photos (and details) are at the source, or there are none. */
@@ -142,7 +146,6 @@ export const ListingFeedCard = memo(function ListingFeedCard({
   listing,
   position,
   testID,
-  criteria,
   selected = false,
   saved,
   note: difference,
@@ -171,11 +174,25 @@ export const ListingFeedCard = memo(function ListingFeedCard({
       : listing.totalFloors
         ? t('discover.card.floorOf', { floor: listing.floor, total: listing.totalFloors })
         : t('discover.card.floor', { floor: listing.floor });
-  const facts = [roomLayout(listing, lang), listing.areaSqm ? t('listings.area', { value: fmt.number(listing.areaSqm, areaDigits(listing.areaSqm)) }) : undefined, floor, listing.building].filter(Boolean);
+  // Rooms, area and parking are always on the card: what the source states, or that it does not state it.
+  // When the source's terms keep the facts off PROPORA they are at the source, not missing, so nothing is said here.
+  const factsAtSource = listing.withheld?.includes('facts') ?? false;
+  const rooms = roomLayout(listing, lang) ?? (factsAtSource ? undefined : t('discover.card.roomsUnknown'));
+  const area = listing.areaSqm ? t('listings.area', { value: fmt.number(listing.areaSqm, areaDigits(listing.areaSqm)) }) : factsAtSource ? undefined : t('discover.card.areaUnknown');
+  const facts = [rooms, area, floor, listing.building].filter(Boolean);
   const detail = cardDetail(listing);
   const detailLine = detail ? cardDetailText(detail, t) : undefined;
-  // What the source says about parking, whenever the search asks about it: never left out, so "not stated" is not read as yes.
-  const parking = criteria.parking !== 'any' && detail?.kind !== 'parking' ? caveat(listing, criteria, undefined).parking : undefined;
+  // What the source says about parking, "not stated" included, so silence is never read as yes.
+  const parking = detail?.kind !== 'parking' && !factsAtSource ? parkingStatus(listing) : undefined;
+  // A bailiff's sale: the price is where bidding starts, and bids are taken only between the dates.
+  const sale = listing.sale
+    ? [
+        t('discover.card.auction'),
+        listing.sale.biddingFrom && listing.sale.biddingTo ? t('discover.card.bidding', { from: fmt.date(listing.sale.biddingFrom), to: fmt.date(listing.sale.biddingTo) }) : undefined,
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : undefined;
   const place = [listing.neighborhood, placeName({ city: listing.city, country: listing.country }, lang, fmt.locale)].filter(Boolean).join(', ');
   const absence = absenceNote(listing, shape, t);
   // A link-only result has nothing more in the app: tapping it opens the source.
@@ -188,6 +205,7 @@ export const ListingFeedCard = memo(function ListingFeedCard({
     selected ? t('assistant.results.selected') : undefined,
     shape === 'link' ? listing.title : undefined,
     price,
+    sale,
     perSqm,
     place,
     ...facts,
@@ -217,6 +235,11 @@ export const ListingFeedCard = memo(function ListingFeedCard({
       ) : null}
     </View>
   );
+  const saleLine = sale ? (
+    <Text variant="footnote" weight="semibold" style={{ color: colors.accentText }} testID={`${testID}-sale`}>
+      {sale}
+    </Text>
+  ) : null;
   const placeAndFacts = (
     <>
       <Text variant="title3" numberOfLines={1} testID={`${testID}-place`}>
@@ -255,6 +278,7 @@ export const ListingFeedCard = memo(function ListingFeedCard({
           <ListingPhoto listing={listing} testID={`${testID}-photo`} />
           <View style={{ gap: 2 }}>
             {priceRow}
+            {saleLine}
             {placeAndFacts}
           </View>
         </Pressable>
@@ -297,6 +321,7 @@ export const ListingFeedCard = memo(function ListingFeedCard({
           ) : (
             <>
               {priceRow}
+              {saleLine}
               {placeAndFacts}
             </>
           )}
@@ -368,6 +393,37 @@ export const ListingFeedCard = memo(function ListingFeedCard({
             <Icon name="external" size={15} color={colors.onPrimary} />
           </Pressable>
         ) : null}
+        {/* A home listed by several sources keeps every original link. */}
+        {onOpenSource
+          ? (listing.alsoListedAt ?? []).map((copy, i) =>
+              copy.url ? (
+                <Pressable
+                  key={copy.id}
+                  onPress={() => onOpenSource(copy.url!)}
+                  accessibilityRole="link"
+                  accessibilityLabel={t('discover.card.openCopy', { name: [sourceName(copy.source, t), linkDomain(copy.url)].filter(Boolean).join(', ') })}
+                  accessibilityHint={t('discover.card.openSourceHint', { name: sourceName(copy.source, t) })}
+                  testID={`${testID}-copy-link-${i + 1}`}
+                  style={({ pressed }) => ({
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 6,
+                    minHeight: 44,
+                    paddingHorizontal: spacing.md,
+                    borderRadius: radii.sm,
+                    borderWidth: 1,
+                    borderColor: colors.outline,
+                    backgroundColor: pressed ? colors.surfaceMuted : 'transparent',
+                  })}
+                >
+                  <Text variant="subhead" weight="semibold">
+                    {t('discover.card.openCopy', { name: sourceName(copy.source, t) })}
+                  </Text>
+                  <Icon name="external" size={15} color={colors.text} />
+                </Pressable>
+              ) : null,
+            )
+          : null}
         {similar ? (
           <Pressable
             onPress={similar}

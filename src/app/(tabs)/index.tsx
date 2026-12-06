@@ -24,7 +24,7 @@ import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { AssistantInput } from '@/components/assistant/AssistantInput';
 import { AssistantThread } from '@/components/assistant/AssistantThread';
-import { DataStatus } from '@/components/discover/DataStatus';
+import { DataStatus, useSourceReportLine } from '@/components/discover/DataStatus';
 import { ExpansionOfferButton } from '@/components/discover/ExpansionOfferButton';
 import { ListingFeedCard } from '@/components/discover/ListingFeedCard';
 import { ListingGrid } from '@/components/discover/ListingGrid';
@@ -43,10 +43,10 @@ import { listingActions } from '@/features/discover/useCurrentSearch';
 import { constraintLabel } from '@/features/discover/wording';
 import { METRO_ATTRIBUTION } from '@/features/listings/metro/sofia';
 import { placeCountry, placeIn, placeLine, placeName, type SearchPlace } from '@/features/listings/places';
-import { liveErrorCodeOf, placeCoverage, placesWithListings, type LiveSourceErrorCode } from '@/features/listings/providers';
+import { liveErrorCodeOf, liveErrorSourcesOf, placeCoverage, placesWithListings, type LiveSourceErrorCode } from '@/features/listings/providers';
 import { useSavedListings } from '@/features/listings/saved';
 import { useListingSearchStore } from '@/features/listings/store';
-import type { ListingFilters, ListingSourceKind } from '@/features/listings/types';
+import type { ListingFilters, ListingSourceKind, SourceReport } from '@/features/listings/types';
 import { useFormat } from '@/hooks/useFormat';
 import { useLocale } from '@/hooks/useLocale';
 import { useTranslation } from '@/i18n';
@@ -65,17 +65,19 @@ function useSearchRestored() {
 }
 
 /**
- * The live feed did not answer. Says why, keeps the preferences on screen, and
- * shows sample listings only if the user opens the labelled design preview.
+ * No live source answered: an outage, not a search with no matches. Says why
+ * and how each source answered, keeps the preferences on screen, and shows the
+ * demo records only if the user opens them.
  */
-function LiveUnavailable({ code, onRetry }: { readonly code: LiveSourceErrorCode; onRetry(): void }) {
+function LiveUnavailable({ code, sources, onRetry }: { readonly code: LiveSourceErrorCode; readonly sources: readonly SourceReport[]; onRetry(): void }) {
   const { t } = useTranslation();
+  const reportLine = useSourceReportLine();
   const signIn = code === 'signed_out';
   return (
     <EmptyState
       icon="warning"
       title={t('discover.live.errorTitle')}
-      body={t('discover.live.errorBody', { reason: t(`listings.liveError.${code}`) })}
+      body={[t('discover.live.errorBody', { reason: t(`listings.liveError.${code}`) }), ...sources.map(reportLine)].join('\n')}
       actionLabel={signIn ? t('discover.live.signIn') : t('discover.live.retry')}
       onAction={signIn ? () => router.push('/sign-in') : onRetry}
       secondaryLabel={t('discover.live.showPreview')}
@@ -257,14 +259,14 @@ export default function DiscoverScreen() {
 
         <PreferenceChips criteria={criteria} changed={changed} onEdit={setEditing} />
 
-        {!loading && !view.isError && coverage !== 'none' ? <DataStatus mode={mode} listings={view.everything} /> : null}
+        {!loading && !view.isError && coverage !== 'none' ? <DataStatus mode={mode} place={place} listings={view.everything} sources={view.sources} /> : null}
 
         <AssistantThread view={view} />
 
         {coverage === 'none' && hydrated ? (
           <NoSource place={place} mode={mode} onChange={() => setPlacing(true)} />
         ) : view.isError ? (
-          <LiveUnavailable code={liveErrorCodeOf(view.error)} onRetry={view.retry} />
+          <LiveUnavailable code={liveErrorCodeOf(view.error)} sources={liveErrorSourcesOf(view.error)} onRetry={view.retry} />
         ) : loading ? (
           <View style={{ gap: spacing.md }} accessibilityLiveRegion="polite" accessibilityLabel={t('discover.loading')} testID="discover-loading">
             <View style={{ width: '100%', aspectRatio: PHOTO_ASPECT, borderRadius: 16, backgroundColor: colors.skeleton, alignItems: 'center', justifyContent: 'center' }}>
@@ -303,7 +305,13 @@ export default function DiscoverScreen() {
                 <EmptyState
                   icon="search"
                   title={t('discover.empty.title')}
-                  body={offer ? t('discover.empty.because', { constraint: constraintLabel(offer, criteria, t, fmt, lang) }) : t('discover.empty.body')}
+                  body={[
+                    // Every source answered: there is simply nothing that fits, which is not an outage.
+                    mode === 'live' && view.sources.length && view.sources.every((s) => s.status === 'ok') ? t('discover.empty.checked') : undefined,
+                    offer ? t('discover.empty.because', { constraint: constraintLabel(offer, criteria, t, fmt, lang) }) : t('discover.empty.body'),
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
                   testID="discover-empty"
                 />
                 {offer ? <ExpansionOfferButton offer={offer} testID="discover-expand" /> : null}

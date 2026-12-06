@@ -13,26 +13,28 @@ import { filterListings } from '@/features/listings/filter';
 import { usePlaceListings } from '@/features/listings/providers';
 import { useSavedListings } from '@/features/listings/saved';
 import { useListingSearchStore } from '@/features/listings/store';
-import type { Listing } from '@/features/listings/types';
+import type { Listing, SourceReport } from '@/features/listings/types';
 import { track } from '@/lib/analytics';
 import { useSettings } from '@/stores/settings';
 
 import { seenIdsOf, useSeenListings } from './seen';
 
 const NO_LISTINGS: readonly Listing[] = [];
+const NO_SOURCES: readonly SourceReport[] = [];
 
 export function useCurrentSearch() {
   const mode = useListingSearchStore((s) => s.mode);
   const criteria = useListingSearchStore((s) => s.filters);
   const rates = useSettings((s) => s.fxRates);
   const listings = usePlaceListings(mode, criteria.place);
-  const all = listings.data ?? NO_LISTINGS;
+  const all = listings.data?.listings ?? NO_LISTINGS;
   const results = useMemo(() => filterListings(all, criteria, rates).items, [all, criteria, rates]);
   return {
     mode,
     criteria,
     rates,
     all,
+    sources: listings.data?.sources ?? NO_SOURCES,
     results,
     loading: listings.isLoading,
     isError: listings.isError,

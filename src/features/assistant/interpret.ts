@@ -253,7 +253,9 @@ function toPatch(f: InferredFilters): CriteriaPatch {
 function criteriaActions(parsed: ParsedListingQuery, ws: readonly string[], ctx: InterpretContext): AssistantAction[] {
   const patch = toPatch(parsed.filters);
   const startsSearch = ws.some((w) => SEARCH_VERBS.has(w)) && (!!patch.propertyType || !!patch.place || parsed.understood.length >= 2);
-  const mode: 'new' | 'refine' = startsSearch || !ctx.hasSearch ? 'new' : 'refine';
+  // "Aynısını Plovdiv’de ara", "aynı aramayı …", "the same in Plovdiv": the search in effect, with only what is named changed.
+  const sameSearch = ctx.hasSearch && ws.some((w) => w.startsWith('aynı') || w.startsWith('ayni') || w === 'same');
+  const mode: 'new' | 'refine' = !sameSearch && (startsSearch || !ctx.hasSearch) ? 'new' : 'refine';
 
   if (parsed.ambiguousRooms !== undefined) {
     const n = parsed.ambiguousRooms;

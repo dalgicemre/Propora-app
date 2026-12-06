@@ -37,6 +37,31 @@ const linkOnly: Listing = withinTerms({
 /** Made up for this test: a source that allows price and facts, but not its photos. */
 const textOnly: Listing = withinTerms({ ...floor3!, id: 'test-text:1', source: { id: 'test-text', name: 'Test Text', kind: 'live', terms: { show: ['price', 'facts'] } } });
 
+/** Made up for this test, in the shape the bailiffs' register gives: a public auction, its photos at the source. */
+const auction: Listing = {
+  id: 'bcpea:900001',
+  source: { id: 'bcpea', name: 'BCPEA public sales register', kind: 'live', website: 'https://sales.bcpea.org', terms: { show: ['price', 'facts'] } },
+  externalId: '900001',
+  url: 'https://sales.bcpea.org/properties/900001',
+  title: 'Двустаен апартамент',
+  propertyType: 'apartment',
+  market: 'sofia',
+  country: 'BG',
+  city: 'Sofia',
+  neighborhood: 'Изгрев',
+  price: '136880.00',
+  currency: 'EUR',
+  areaSqm: '64.40',
+  rooms: 2,
+  bedrooms: 1,
+  floor: 18,
+  parking: 'not_stated',
+  photos: [],
+  withheld: ['photos'],
+  retrievedAt: '2026-12-06T10:52:12.910Z',
+  sale: { kind: 'public_auction', biddingFrom: '2026-12-18', biddingTo: '2027-01-18', opensAt: '19.01.2027 09:00' },
+};
+
 beforeAll(async () => {
   await i18n.changeLanguage('tr');
 });
@@ -100,5 +125,36 @@ describe('ListingFeedCard', () => {
     expect(onOpenSource).toHaveBeenCalledWith('https://www.example.com/listing/1');
     expect(onOpen).not.toHaveBeenCalled();
     expect(screen.getByTestId('card-source-link')).toBeTruthy();
+  });
+  it('shows a public auction with its starting price, bidding dates, the source, its last check and the original link', async () => {
+    const onOpenSource = jest.fn();
+    await render(<ListingFeedCard listing={auction} testID="card" criteria={criteria} saved={false} onOpen={noop} onOpenSource={onOpenSource} onToggleSave={noop} />);
+    expect(screen.getByTestId('card-price')).toHaveTextContent('136.880 €');
+    expect(screen.getByTestId('card-sale')).toHaveTextContent(/^İcra satışı · başlangıç fiyatı · Teklifler 18 Ara 2026 – 18 Oca 2027$/);
+    expect(screen.getByTestId('card-place')).toHaveTextContent('Изгрев, Sofya');
+    expect(screen.getByTestId('card-facts')).toHaveTextContent('1+1 · 64,40 m² · 18. kat');
+    expect(screen.getByTestId('card-parking')).toHaveTextContent('Otopark bilgisi belirtilmemiş');
+    expect(screen.getByTestId('card-absence')).toHaveTextContent('Fotoğraflar ilanda');
+    expect(screen.getByTestId('card-source')).toHaveTextContent(/^BCPEA icra satış sicili · sales\.bcpea\.org · son kontrol 6 Ara 2026/);
+    expect(screen.getByTestId('card-source-link')).toHaveTextContent('Orijinal ilanı aç');
+    await fireEvent.press(screen.getByTestId('card-source-link'));
+    expect(onOpenSource).toHaveBeenCalledWith('https://sales.bcpea.org/properties/900001');
+  });
+
+  it('says plainly when the source states no rooms or floor area', async () => {
+    const { rooms: _r, bedrooms: _b, areaSqm: _a, ...unstated } = auction;
+    await render(<ListingFeedCard listing={unstated} testID="card" criteria={criteria} saved={false} onOpen={noop} onOpenSource={noop} onToggleSave={noop} />);
+    expect(screen.getByTestId('card-facts')).toHaveTextContent('Oda sayısı belirtilmemiş · Alan belirtilmemiş · 18. kat');
+  });
+
+  it('keeps the link to every source of a merged home', async () => {
+    const onOpenSource = jest.fn();
+    const merged: Listing = { ...floor3!, alsoListedAt: [{ id: 'other:1', source: { id: 'other', name: 'Other Agency', kind: 'demo' }, url: 'https://www.example.com/other/1', price: '139000', currency: 'EUR' }] };
+    await render(<ListingFeedCard listing={merged} testID="card" criteria={criteria} saved={false} onOpen={noop} onOpenSource={onOpenSource} onToggleSave={noop} />);
+    expect(screen.getByTestId('card-source')).toHaveTextContent(/ve 1 kaynakta daha/);
+    await fireEvent.press(screen.getByTestId('card-source-link'));
+    await fireEvent.press(screen.getByTestId('card-copy-link-1'));
+    expect(onOpenSource.mock.calls).toEqual([[floor3!.url], ['https://www.example.com/other/1']]);
+    expect(screen.getByTestId('card-copy-link-1')).toHaveTextContent('Other Agency ilanını aç');
   });
 });

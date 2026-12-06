@@ -24,6 +24,16 @@ export function useFormat() {
           return iso.slice(0, 10);
         }
       },
+      /** An instant (ISO date and time) in the user's locale and time zone: "6 Ara 2026 14:52". */
+      dateTime: (iso: string) => {
+        const at = new Date(iso);
+        if (Number.isNaN(at.getTime())) return iso;
+        try {
+          return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(at);
+        } catch {
+          return iso;
+        }
+      },
     }),
     [locale],
   );

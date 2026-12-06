@@ -142,6 +142,49 @@ export interface Listing {
   readonly withheld?: readonly ListingPart[];
   /** The same home at other sources, when the evidence shows it is the same (see dedupe.ts). */
   readonly alsoListedAt?: readonly ListingCopy[];
+  /**
+   * A forced sale by public auction (a bailiff's sale), not a sale by the
+   * owner: the price is the starting price for bids, and bids are taken only
+   * between the stated dates.
+   */
+  readonly sale?: PublicSale;
+}
+
+export interface PublicSale {
+  readonly kind: 'public_auction';
+  /** First and last day bids are accepted. */
+  readonly biddingFrom?: IsoDate;
+  readonly biddingTo?: IsoDate;
+  /** When the bids are opened, as the source writes it (local time). */
+  readonly opensAt?: string;
+}
+
+/**
+ * How one source answered a live search: `ok` (read now, or within the
+ * refresh interval), `stale` (the last read failed; its last successful read,
+ * still within the freshness window, is shown and dated) or `failed` (nothing
+ * from it is shown).
+ */
+export type SourceStatus = 'ok' | 'stale' | 'failed';
+
+export interface SourceReport {
+  readonly id: string;
+  readonly name: string;
+  readonly website?: string;
+  /** The city the source was asked about. */
+  readonly city: string;
+  readonly status: SourceStatus;
+  /** The source's last successful read. */
+  readonly checkedAt?: IsoDateTime;
+  /** Listings it gave for the city, before the user's filters. */
+  readonly count: number;
+}
+
+/** Every listing at a place in one mode, and how each live source answered. */
+export interface PlaceListings {
+  readonly listings: readonly Listing[];
+  /** Live sources only; empty in demo mode. */
+  readonly sources: readonly SourceReport[];
 }
 
 /** Another source's listing of the same home. */

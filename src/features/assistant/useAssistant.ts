@@ -21,7 +21,7 @@ import { liveErrorCodeOf, placeCoverage, placeListingsQuery, usePlaceListings, u
 import { estimateRent } from '@/features/listings/rentEvidence';
 import { useSavedListings } from '@/features/listings/saved';
 import { defaultMode, useListingSearchStore } from '@/features/listings/store';
-import type { Listing, ListingFilters, RentalListing } from '@/features/listings/types';
+import type { Listing, ListingFilters, RentalListing, SourceReport } from '@/features/listings/types';
 import { useFormat } from '@/hooks/useFormat';
 import { useTranslation } from '@/i18n';
 import { track } from '@/lib/analytics';
@@ -38,6 +38,7 @@ import { useAssistantStore, type ClarifyChoice, type InputMethod, type Interpret
 
 const NO_LISTINGS: readonly Listing[] = [];
 const NO_RENTALS: readonly RentalListing[] = [];
+const NO_SOURCES: readonly SourceReport[] = [];
 
 /** A search is in effect when the conversation ran one or saved preferences are on screen. */
 function searchInEffect(): boolean {
@@ -55,6 +56,8 @@ export interface AssistantView {
   readonly unpriced: number;
   /** Every listing of the market in the current mode, before filters (for cards about a listing no longer shown). */
   readonly everything: readonly Listing[];
+  /** How each live source answered the search. */
+  readonly sources: readonly SourceReport[];
   /** Rent evidence for the market in the current mode. */
   readonly rentals: readonly RentalListing[];
   readonly loading: boolean;
@@ -76,7 +79,7 @@ export function useAssistant(): AssistantView {
   const listings = usePlaceListings(mode, criteria.place);
   const rentals = usePlaceRentals(mode, criteria.place);
   const shownCount = useAssistantStore((s) => s.shown);
-  const all = listings.data ?? NO_LISTINGS;
+  const all = listings.data?.listings ?? NO_LISTINGS;
 
   const search = useMemo(() => filterListings(all, criteria, rates), [all, criteria, rates]);
   const shown = useMemo(() => search.items.slice(0, shownCount), [search.items, shownCount]);
@@ -95,7 +98,7 @@ export function useAssistant(): AssistantView {
     // A search at another place counts that place's listings, in the mode the place has, never the old place's.
     const moved = !samePlace(result.criteria.place, criteria.place);
     const nextMode = moved ? defaultMode(result.criteria.place) : mode;
-    if (moved) result = executePlan({ ...input, listings: await queryClient.fetchQuery(placeListingsQuery(nextMode, result.criteria.place)) });
+    if (moved) result = executePlan({ ...input, listings: (await queryClient.fetchQuery(placeListingsQuery(nextMode, result.criteria.place))).listings });
 
     if (result.criteriaChanged) {
       useListingSearchStore.getState().replaceFilters(result.criteria);
@@ -145,7 +148,7 @@ export function useAssistant(): AssistantView {
     store.addTurn({ role: 'user', text: utterance, input });
     store.setBusy(true);
     try {
-      const listingsNow = listings.data ?? (await queryClient.fetchQuery(placeListingsQuery(mode, criteria.place)));
+      const listingsNow = listings.data?.listings ?? (await queryClient.fetchQuery(placeListingsQuery(mode, criteria.place))).listings;
       const selected = store.selectedId ? listingsNow.find((l) => l.id === store.selectedId) : undefined;
       const ctx = { criteria, resultCount: shown.length, hasSelection: !!selected, hasSearch: searchInEffect() };
 
@@ -219,6 +222,7 @@ export function useAssistant(): AssistantView {
     missingRates: search.missingRates,
     unpriced: search.unpriced,
     everything: all,
+    sources: listings.data?.sources ?? NO_SOURCES,
     rentals: rentals.data ?? NO_RENTALS,
     loading: listings.isLoading,
     error: listings.error,

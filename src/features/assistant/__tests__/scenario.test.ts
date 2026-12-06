@@ -350,3 +350,58 @@ describe('microphone errors', () => {
     expect(voiceStatusForError(code)).toBe(status);
   });
 });
+
+describe('the live search sentences', () => {
+  const chat = conversation();
+  const PLOVDIV = { city: 'Plovdiv', country: 'BG' };
+
+  it('reads the one-sentence search: Sofia, up to €150,000, one or two bedrooms, parking preferred', () => {
+    const { plan } = chat.say('Sofya’da 150.000 €’ya kadar, tercihen otoparklı 1+1 veya 2+1 daire bul.');
+    expect(plan.actions).toEqual([
+      {
+        type: 'update_criteria',
+        mode: 'new',
+        patch: {
+          place: SOFIA,
+          propertyType: 'apartment',
+          currency: 'EUR',
+          maxPrice: '150000',
+          bedrooms: ['1', '2'],
+          roomRequest: { text: '1+1 veya 2+1', convention: 'tr_plus' },
+          parking: 'preferred',
+        },
+      },
+    ]);
+  });
+
+  it('makes parking required and keeps the rest', () => {
+    const before = chat.criteria;
+    chat.say('Otopark şart.');
+    expect(chat.criteria).toEqual({ ...before, parking: 'required' });
+  });
+
+  it('runs the same search in Plovdiv: only the city changes, required parking included', () => {
+    const before = chat.criteria;
+    const { plan } = chat.say('Aynısını Plovdiv’de ara.');
+    expect(plan.actions[0]).toMatchObject({ type: 'update_criteria' });
+    expect(chat.criteria).toEqual({ ...before, place: PLOVDIV });
+  });
+});
+
+describe('the same search elsewhere', () => {
+  it('keeps every criterion in English too', () => {
+    const chat = conversation();
+    chat.say('Find a 2+1 flat in Sofia under 150k euro, parking required');
+    const before = chat.criteria;
+    chat.say('The same in Plovdiv');
+    expect(chat.criteria).toEqual({ ...before, place: { city: 'Plovdiv', country: 'BG' } });
+  });
+
+  it('still starts a new search when a new search names a city without "the same"', () => {
+    const chat = conversation();
+    chat.say('Sofya’da 150 bin euroya kadar 2+1 daire bul');
+    chat.say('Plovdiv’de daire bul');
+    expect(chat.criteria.maxPrice).toBeUndefined();
+    expect(chat.criteria.place).toEqual({ city: 'Plovdiv', country: 'BG' });
+  });
+});
