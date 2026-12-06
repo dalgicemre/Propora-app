@@ -4,13 +4,14 @@
 import { assert, assertEquals, assertThrows } from 'jsr:@std/assert@1';
 
 import { FeedFormatError, parseKyeroFeed, type FeedSource } from './kyero.ts';
+import { MARKETS } from './markets.ts';
 
 const source: FeedSource = { id: 'feed', name: 'Test Agency', kind: 'live', website: 'https://agency.example.com' };
 const retrievedAt = '2026-12-05T09:00:00.000Z';
 const xml = await Deno.readTextFile(new URL('./fixtures/kyero-sample.xml', import.meta.url));
 
 Deno.test('every live listing has a link, a price, a currency, the source and the time it was read', () => {
-  const feed = parseKyeroFeed(xml, { source, retrievedAt, photosAllowed: false });
+  const feed = parseKyeroFeed(xml, { source, market: MARKETS.sofia, retrievedAt, photosAllowed: false });
   assertEquals(feed.feedVersion, '3');
   assertEquals(feed.listings.map((l) => l.externalId), ['007', 'A-12', 'A-13']);
   for (const l of [...feed.listings, ...feed.rentals]) {
@@ -23,7 +24,7 @@ Deno.test('every live listing has a link, a price, a currency, the source and th
 });
 
 Deno.test('a complete listing is mapped field by field', () => {
-  const [first] = parseKyeroFeed(xml, { source, retrievedAt, photosAllowed: true }).listings;
+  const [first] = parseKyeroFeed(xml, { source, market: MARKETS.sofia, retrievedAt, photosAllowed: true }).listings;
   assertEquals(first, {
     id: 'feed:007',
     source,
@@ -49,7 +50,7 @@ Deno.test('a complete listing is mapped field by field', () => {
 });
 
 Deno.test('what the feed does not state stays unknown', () => {
-  const [, studio, penthouse] = parseKyeroFeed(xml, { source, retrievedAt, photosAllowed: true }).listings;
+  const [, studio, penthouse] = parseKyeroFeed(xml, { source, market: MARKETS.sofia, retrievedAt, photosAllowed: true }).listings;
   // No parking feature: not stated, never assumed.
   assertEquals(studio?.parking, 'not_stated');
   // Coordinates far from Sofia are dropped, so no metro distance is shown.
@@ -67,12 +68,12 @@ Deno.test('what the feed does not state stays unknown', () => {
 });
 
 Deno.test('photos are shown only when the agreement allows them', () => {
-  const [first] = parseKyeroFeed(xml, { source, retrievedAt, photosAllowed: false }).listings;
+  const [first] = parseKyeroFeed(xml, { source, market: MARKETS.sofia, retrievedAt, photosAllowed: false }).listings;
   assertEquals(first?.photos, []);
 });
 
 Deno.test('monthly rentals become rent evidence, with furnishing only where stated', () => {
-  const { rentals } = parseKyeroFeed(xml, { source, retrievedAt, photosAllowed: false });
+  const { rentals } = parseKyeroFeed(xml, { source, market: MARKETS.sofia, retrievedAt, photosAllowed: false });
   assertEquals(
     rentals.map((r) => [r.externalId, r.monthlyRent, r.furnished, r.bedrooms, r.areaSqm, r.neighborhood]),
     [
@@ -83,7 +84,7 @@ Deno.test('monthly rentals become rent evidence, with furnishing only where stat
 });
 
 Deno.test('properties missing a required field are left out and counted', () => {
-  const { excluded } = parseKyeroFeed(xml, { source, retrievedAt, photosAllowed: false });
+  const { excluded } = parseKyeroFeed(xml, { source, market: MARKETS.sofia, retrievedAt, photosAllowed: false });
   assertEquals(excluded, {
     no_url: 1,
     no_currency: 1,
@@ -95,6 +96,6 @@ Deno.test('properties missing a required field are left out and counted', () => 
 });
 
 Deno.test('a document that is not a Kyero feed is refused', () => {
-  assertThrows(() => parseKyeroFeed('<rss><channel/></rss>', { source, retrievedAt, photosAllowed: false }), FeedFormatError);
-  assertEquals(parseKyeroFeed('<root><kyero><feed_version>3</feed_version></kyero></root>', { source, retrievedAt, photosAllowed: false }).listings, []);
+  assertThrows(() => parseKyeroFeed('<rss><channel/></rss>', { source, market: MARKETS.sofia, retrievedAt, photosAllowed: false }), FeedFormatError);
+  assertEquals(parseKyeroFeed('<root><kyero><feed_version>3</feed_version></kyero></root>', { source, market: MARKETS.sofia, retrievedAt, photosAllowed: false }).listings, []);
 });

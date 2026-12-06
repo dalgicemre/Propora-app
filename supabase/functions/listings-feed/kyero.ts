@@ -13,57 +13,12 @@
  */
 import { XMLParser } from 'fast-xml-parser';
 
-// The shapes the app expects (src/features/listings/types.ts).
-export interface FeedSource {
-  readonly id: 'feed';
-  readonly name: string;
-  readonly kind: 'live';
-  readonly website?: string;
-}
+import type { Market } from './markets.ts';
+import type { LiveListing, LiveRental, LiveSource, Parking, PropertyType } from './types.ts';
 
-type PropertyType = 'apartment' | 'house' | 'villa' | 'commercial' | 'office' | 'retail' | 'land' | 'other';
-type Parking = 'garage' | 'parking_space' | 'none' | 'not_stated';
-
-export interface FeedListing {
-  readonly id: string;
-  readonly source: FeedSource;
-  readonly externalId: string;
-  readonly url: string;
-  readonly title: string;
-  readonly propertyType: PropertyType;
-  readonly market: 'sofia';
-  readonly country: 'BG';
-  readonly city: 'Sofia';
-  readonly neighborhood?: string;
-  readonly price: string;
-  readonly currency: string;
-  readonly areaSqm?: string;
-  readonly bedrooms?: number;
-  readonly parking: Parking;
-  readonly location?: { readonly lat: number; readonly lon: number; readonly precision: 'approximate' };
-  readonly photos: readonly { readonly uri: string }[];
-  readonly description?: string;
-  readonly retrievedAt: string;
-}
-
-export interface FeedRental {
-  readonly id: string;
-  readonly source: FeedSource;
-  readonly externalId: string;
-  readonly url: string;
-  readonly title: string;
-  readonly propertyType: PropertyType;
-  readonly market: 'sofia';
-  readonly city: 'Sofia';
-  readonly neighborhood?: string;
-  /** The landlord's asking rent per month. */
-  readonly monthlyRent: string;
-  readonly currency: string;
-  readonly areaSqm?: string;
-  readonly bedrooms?: number;
-  readonly furnished?: boolean;
-  readonly retrievedAt: string;
-}
+export type FeedSource = LiveSource;
+export type FeedListing = LiveListing & { readonly propertyType: PropertyType; readonly price: string; readonly currency: string };
+export type FeedRental = LiveRental;
 
 export const EXCLUSION_REASONS = [
   'no_id',
@@ -86,6 +41,8 @@ export interface FeedResult {
 
 export interface FeedOptions {
   readonly source: FeedSource;
+  /** The city to keep: the feed's other properties are left out as outside the market. */
+  readonly market: Market;
   readonly retrievedAt: string;
   /** Show photos only when the agreement allows it. */
   readonly photosAllowed: boolean;
@@ -126,8 +83,6 @@ function localized(v: unknown): string | undefined {
   }
   return undefined;
 }
-
-const SOFIA = /^(sofia|sofiya|sofija|софия)(\s*[-(]?\s*(city|grad|град)\)?)?$/i;
 
 function normalizeType(raw: string | undefined): PropertyType {
   const t = (raw ?? '').toLowerCase();
@@ -170,16 +125,15 @@ function count(v: unknown): number | undefined {
   return Number(t);
 }
 
-// Coordinates more than 30 km from the centre of Sofia are treated as wrong.
-const SOFIA_CENTRE = { lat: 42.6977, lon: 23.3219 };
-function locationFrom(v: unknown): FeedListing['location'] {
+// Coordinates far from the city's centre are treated as wrong.
+function locationFrom(v: unknown, market: Market): FeedListing['location'] {
   if (!isNode(v)) return undefined;
   const lat = Number(text(v.latitude) ?? text(v['@_latitude']));
   const lon = Number(text(v.longitude) ?? text(v['@_longitude']));
   if (!Number.isFinite(lat) || !Number.isFinite(lon)) return undefined;
-  const dLat = (lat - SOFIA_CENTRE.lat) * 111;
-  const dLon = (lon - SOFIA_CENTRE.lon) * 111 * Math.cos((SOFIA_CENTRE.lat * Math.PI) / 180);
-  if (Math.hypot(dLat, dLon) > 30) return undefined;
+  const dLat = (lat - market.centre.lat) * 111;
+  const dLon = (lon - market.centre.lon) * 111 * Math.cos((market.centre.lat * Math.PI) / 180);
+  if (Math.hypot(dLat, dLon) > market.radiusKm) return undefined;
   // Feeds rarely say whether the pin is exact, so it is treated as approximate.
   return { lat, lon, precision: 'approximate' };
 }
@@ -221,7 +175,7 @@ export function parseKyeroFeed(xml: string, options: FeedOptions): FeedResult {
     seen.add(externalId);
 
     const town = text(p.town);
-    if (!town || !SOFIA.test(town)) {
+    if (!town || !options.market.townPattern.test(town)) {
       exclude('outside_market');
       continue;
     }
@@ -253,7 +207,7 @@ export function parseKyeroFeed(xml: string, options: FeedOptions): FeedResult {
     const bedrooms = count(p.beds);
     const features = isNode(p.features) && Array.isArray(p.features.feature) ? p.features.feature.map(localized).filter((f): f is string => !!f) : [];
     const description = localized(p.desc)?.slice(0, 4000);
-    const title = localized(p.title) ?? [typeText ?? propertyType, neighborhood ?? 'Sofia'].join(' · ');
+    const title = localized(p.title) ?? [typeText ?? propertyType, neighborhood ?? options.market.city].join(' · ');
     const common = {
       id: `feed:${externalId}`,
       source: options.source,
@@ -261,8 +215,8 @@ export function parseKyeroFeed(xml: string, options: FeedOptions): FeedResult {
       url,
       title,
       propertyType,
-      market: 'sofia' as const,
-      city: 'Sofia' as const,
+      market: options.market.key,
+      city: options.market.city,
       ...(neighborhood ? { neighborhood } : {}),
       currency,
       ...(area ? { areaSqm: area } : {}),
@@ -276,7 +230,7 @@ export function parseKyeroFeed(xml: string, options: FeedOptions): FeedResult {
       continue;
     }
 
-    const location = locationFrom(p.location);
+    const location = locationFrom(p.location, options.market);
     const images = isNode(p.images) && Array.isArray(p.images.image) ? p.images.image : [];
     const photos = options.photosAllowed
       ? images
@@ -287,7 +241,7 @@ export function parseKyeroFeed(xml: string, options: FeedOptions): FeedResult {
       : [];
     listings.push({
       ...common,
-      country: 'BG',
+      country: 'BG' as const,
       price,
       parking: parkingFrom(features),
       ...(location ? { location } : {}),

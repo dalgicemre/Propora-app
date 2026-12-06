@@ -1,26 +1,35 @@
 /**
- * Live Sofia listings from a licensed agency feed (Kyero XML v3).
+ * Live listings for one city, from every source that covers it, read on the
+ * server so the app never holds a source's address or credentials.
  *
- * The feed's address and credentials stay in this function's secrets; the
- * app receives only the mapped listings. The feed is read at most once per
- * refresh interval per server instance, to keep within what the agreement
- * allows.
+ * Request: POST { "city": "Sofia", "country": "BG" } (or the older
+ * { "market": "sofia" }). Cities: Sofia and Plovdiv (markets.ts).
  *
- * Secrets (set with `npx supabase secrets set`, never in the app):
- *   LISTINGS_FEED_URL          https address of the agency's feed (required)
- *   LISTINGS_FEED_SOURCE_NAME  the agency's name, shown on every listing (required)
- *   LISTINGS_FEED_SOURCE_WEBSITE  the agency's home page (optional)
- *   LISTINGS_FEED_USERNAME / LISTINGS_FEED_PASSWORD  basic auth, if the feed needs it
- *   LISTINGS_FEED_PHOTOS=allowed  only if the agreement allows showing photos
- *   LISTINGS_FEED_REFRESH_SECONDS  how often the feed may be read (default 900)
+ * Answer: { market, sources, listings, rentals }. `sources` reports each
+ * source on its own (ok, stale or failed, and when it last answered), so one
+ * failing source never hides the others and the app can tell a search with
+ * no matches from a source that is down.
  *
- * Without LISTINGS_FEED_URL and LISTINGS_FEED_SOURCE_NAME the function
- * answers 503 not_configured. Signed-in users only, so the licensed feed is
- * not open to anyone holding the app's public key.
+ * Sources:
+ * - The bailiffs' public sales register (bcpea.ts): public by law, always on.
+ * - A licensed agency feed in Kyero XML v3 (kyero.ts), when its secrets are set:
+ *     LISTINGS_FEED_URL, LISTINGS_FEED_SOURCE_NAME (required)
+ *     LISTINGS_FEED_MARKETS        cities it serves, e.g. "sofia,plovdiv" (default "sofia")
+ *     LISTINGS_FEED_SOURCE_WEBSITE, LISTINGS_FEED_USERNAME / LISTINGS_FEED_PASSWORD,
+ *     LISTINGS_FEED_PHOTOS=allowed (only if the agreement allows photos)
+ *
+ * Timing: LISTINGS_REFRESH_SECONDS (default 900): a source is read again at
+ * most this often. LISTINGS_FRESH_HOURS (default 6): after a failed read, a
+ * successful read this recent is still served, and reported as such.
+ *
+ * Signed-in users only, unless LISTINGS_ALLOW_ANONYMOUS=on (local preview).
  */
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-import { FeedFormatError, parseKyeroFeed, type FeedResult, type FeedSource } from './kyero.ts';
+import { BCPEA_SOURCE, readBcpea } from './bcpea.ts';
+import { FeedFormatError, parseKyeroFeed, type FeedSource } from './kyero.ts';
+import { MARKETS, marketFor, type Market } from './markets.ts';
+import { searchMarket, type SourceAdapter } from './search.ts';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -29,84 +38,98 @@ const cors = {
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 
-const MAX_FEED_BYTES = 25 * 1024 * 1024;
-const FETCH_TIMEOUT_MS = 15_000;
+const MAX_PAGE_BYTES = 25 * 1024 * 1024;
+const PAGE_TIMEOUT_MS = 15_000;
+const USER_AGENT = 'PROPORA-listing-check/1.0 (property search; reads public pages that robots.txt allows)';
 
-interface Config {
-  readonly url: string;
-  readonly source: FeedSource;
-  readonly authorization?: string;
-  readonly photosAllowed: boolean;
-  readonly refreshMs: number;
+const env = (name: string) => Deno.env.get(name)?.trim() || undefined;
+const seconds = (name: string, fallback: number) => {
+  const v = Number(env(name) ?? fallback);
+  return Number.isFinite(v) && v > 0 ? v : fallback;
+};
+
+/** A page's text; undefined when the page is not there. Throws when the site does not answer. */
+async function fetchText(url: string, headers: Record<string, string> = {}): Promise<string | undefined> {
+  const response = await fetch(url, { headers: { 'User-Agent': USER_AGENT, ...headers }, signal: AbortSignal.timeout(PAGE_TIMEOUT_MS), redirect: 'follow' });
+  if (response.status === 404 || response.status === 410) {
+    await response.body?.cancel();
+    return undefined;
+  }
+  if (!response.ok) {
+    await response.body?.cancel();
+    throw new Error(`answered ${response.status}`);
+  }
+  if (Number(response.headers.get('content-length') ?? '0') > MAX_PAGE_BYTES) throw new Error('too large');
+  const text = await response.text();
+  if (text.length > MAX_PAGE_BYTES) throw new Error('too large');
+  return text;
 }
 
-function config(): Config | undefined {
-  const url = Deno.env.get('LISTINGS_FEED_URL');
-  const name = Deno.env.get('LISTINGS_FEED_SOURCE_NAME')?.trim();
+const bcpea: SourceAdapter = {
+  source: BCPEA_SOURCE,
+  covers: () => true,
+  read: (market) => readBcpea(market, (url) => fetchText(url), () => new Date()),
+};
+
+/** The licensed agency feed, when its secrets are set. */
+function agencyFeed(): SourceAdapter | undefined {
+  const url = env('LISTINGS_FEED_URL');
+  const name = env('LISTINGS_FEED_SOURCE_NAME');
   if (!url || !/^https:\/\//i.test(url) || !name) return undefined;
-  const website = Deno.env.get('LISTINGS_FEED_SOURCE_WEBSITE');
-  const user = Deno.env.get('LISTINGS_FEED_USERNAME');
-  const password = Deno.env.get('LISTINGS_FEED_PASSWORD');
-  const refresh = Number(Deno.env.get('LISTINGS_FEED_REFRESH_SECONDS') ?? '900');
+  const website = env('LISTINGS_FEED_SOURCE_WEBSITE');
+  const user = env('LISTINGS_FEED_USERNAME');
+  const password = env('LISTINGS_FEED_PASSWORD');
+  const markets = (env('LISTINGS_FEED_MARKETS') ?? 'sofia').split(',').map((m) => m.trim().toLowerCase());
+  const source: FeedSource = { id: 'feed', name, kind: 'live', ...(website && /^https:\/\//i.test(website) ? { website } : {}) };
+  const headers: Record<string, string> = { Accept: 'application/xml, text/xml', ...(user && password ? { Authorization: `Basic ${btoa(`${user}:${password}`)}` } : {}) };
   return {
-    url,
-    source: { id: 'feed', name, kind: 'live', ...(website && /^https:\/\//i.test(website) ? { website } : {}) },
-    ...(user && password ? { authorization: `Basic ${btoa(`${user}:${password}`)}` } : {}),
-    photosAllowed: Deno.env.get('LISTINGS_FEED_PHOTOS') === 'allowed',
-    refreshMs: Math.max(60, Number.isFinite(refresh) ? refresh : 900) * 1000,
+    source,
+    covers: (market: Market) => markets.includes(market.key),
+    read: async (market: Market) => {
+      const xml = await fetchText(url, headers);
+      if (xml === undefined) throw new Error('feed missing');
+      const feed = parseKyeroFeed(xml, { source, market, retrievedAt: new Date().toISOString(), photosAllowed: env('LISTINGS_FEED_PHOTOS') === 'allowed' });
+      return { listings: feed.listings, rentals: feed.rentals, excluded: feed.excluded };
+    },
   };
 }
 
-let cache: { readonly at: number; readonly result: FeedResult & { readonly retrievedAt: string } } | undefined;
-
-async function readFeed(cfg: Config) {
-  if (cache && Date.now() - cache.at < cfg.refreshMs) return cache.result;
-  const response = await fetch(cfg.url, {
-    headers: { Accept: 'application/xml, text/xml', ...(cfg.authorization ? { Authorization: cfg.authorization } : {}) },
-    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-  });
-  if (!response.ok) throw new Error(`feed answered ${response.status}`);
-  const length = Number(response.headers.get('content-length') ?? '0');
-  if (length > MAX_FEED_BYTES) throw new Error('feed too large');
-  const xml = await response.text();
-  if (xml.length > MAX_FEED_BYTES) throw new Error('feed too large');
-  const retrievedAt = new Date().toISOString();
-  const result = { ...parseKyeroFeed(xml, { source: cfg.source, retrievedAt, photosAllowed: cfg.photosAllowed }), retrievedAt };
-  cache = { at: Date.now(), result };
-  return result;
+async function signedIn(req: Request): Promise<boolean> {
+  if (env('LISTINGS_ALLOW_ANONYMOUS') === 'on') return true;
+  const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
+  const url = env('SUPABASE_URL');
+  const key = env('SUPABASE_ANON_KEY');
+  if (!token || !url || !key) return false;
+  const auth = createClient(url, key, { auth: { persistSession: false } });
+  const { data, error } = await auth.auth.getUser(token);
+  return !error && !!data.user;
 }
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return json(405, { error: 'method_not_allowed' });
+  if (!(await signedIn(req))) return json(401, { error: 'signed_out' });
 
-  const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
-  const auth = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, { auth: { persistSession: false } });
-  const { data, error } = token ? await auth.auth.getUser(token) : { data: { user: null }, error: null };
-  if (error || !data.user) return json(401, { error: 'signed_out' });
-
-  let market: unknown;
+  let body: { city?: unknown; country?: unknown; market?: unknown };
   try {
-    market = ((await req.json()) as { market?: unknown }).market;
+    body = (await req.json()) as typeof body;
   } catch {
     return json(400, { error: 'invalid_request' });
   }
-  if (market !== 'sofia') return json(400, { error: 'unsupported_market' });
+  const market = marketFor(body);
+  if (!market) return json(400, { error: 'unsupported_market', markets: Object.values(MARKETS).map((m) => ({ city: m.city, country: m.country })) });
 
-  const cfg = config();
-  if (!cfg) return json(503, { error: 'not_configured' });
-
+  const adapters = [bcpea, agencyFeed()].filter((a): a is SourceAdapter => !!a);
   try {
-    const feed = await readFeed(cfg);
-    return json(200, {
-      source: cfg.source,
-      retrievedAt: feed.retrievedAt,
-      listings: feed.listings,
-      rentals: feed.rentals,
-      excluded: feed.excluded,
+    const result = await searchMarket(market, adapters, {
+      now: () => new Date(),
+      refreshMs: seconds('LISTINGS_REFRESH_SECONDS', 900) * 1000,
+      freshMs: seconds('LISTINGS_FRESH_HOURS', 6) * 3_600_000,
+      timeoutMs: 90_000,
     });
+    return json(200, { market: { key: market.key, city: market.city, country: market.country }, ...result });
   } catch (e) {
-    console.error('listings-feed: could not read the feed', e instanceof FeedFormatError ? 'format' : 'fetch', e instanceof Error ? e.message : '');
-    return json(502, { error: e instanceof FeedFormatError ? 'invalid_feed' : 'feed_unavailable' });
+    console.error('listings-feed: search failed', e instanceof FeedFormatError ? 'format' : '', e instanceof Error ? e.message : '');
+    return json(502, { error: 'feed_unavailable' });
   }
 });

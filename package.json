@@ -76,6 +76,7 @@
     "test": "jest",
     "test:coverage": "jest --coverage",
     "test:functions": "deno test --config supabase/functions/deno.json --allow-read=supabase/functions supabase/functions",
+    "serve:listings": "LISTINGS_ALLOW_ANONYMOUS=on deno run --config supabase/functions/deno.json --allow-net --allow-env --allow-read=supabase/functions supabase/functions/listings-feed/index.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "doctor": "expo-doctor",
