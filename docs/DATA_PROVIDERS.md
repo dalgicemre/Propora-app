@@ -2,11 +2,11 @@
 
 PROPORA shows outside data in two places: properties for sale (Discover → market search) and, later, exchange rates. This document records which sources were checked, which may be used, and what is needed before a real source is connected.
 
-**Today no live data source is connected.** Property search runs on the *example selection*: four real Sofia listings copied once from Bulgarian Properties on 5 December 2026, labelled on every screen as a fixed copy that is not a live search ("Örnek seçki · canlı arama değil"). Each links to its original listing. The server side for a real source is built and tested (the `listings-feed` Edge Function, section 1), but it is not connected to a real feed: that needs a signed agreement with an agency. Exchange rates are entered by the user.
+**Live search, December 2026.** One live source returns verified listings for **Sofia and Plovdiv**: the public sales register of the Bulgarian Chamber of Private Enforcement Agents (BCPEA, `sales.bcpea.org`). Its notices are forced sales by public auction, and the app labels them so ("İcra satışı · başlangıç fiyatı", with the bidding dates). **Sofia's second independent source is not connected yet**: every candidate needs an agreement, an access approval or a paid key (see "Live sources: operational and pending" below). The four fixed Bulgarian Properties listings remain as an explicitly labelled **demo mode** ("Demo modu · örnek seçki, canlı arama değil"), shown only when the user switches to it. Exchange rates are entered by the user.
 
 Rules that apply to every source (from §32 of the brief):
 
-- Only sources that allow their data to be shown inside an app, in writing. No scraping, and no scraping service bought from someone else.
+- Only sources whose terms, or the law that makes them public, allow their data to be shown inside an app. No scraping of sites that do not allow it, no getting round a bot check, and no scraping service bought from someone else.
 - No paid API or production service is connected without the founder's approval.
 - API keys stay on the server, in a Supabase Edge Function secret. The app never contains them.
 - Demo data is never shown as real. Demo and live results are separate modes. The example selection says on Keşfet, on every card, on the listing, on the shortlist and in the comparison report that it is a fixed copy with its date; made-up listings say they are not real.
@@ -44,8 +44,13 @@ For each property for sale:
 | **CASAFARI** (property data API) | Commercial, deduplicated listings in 20+ European countries, with terms on caching and storage. | Possible, by commercial contract. Bulgaria coverage and price must be confirmed with them. |
 | **Stream.Estate** | Commercial listings API, from €99 a month. Live in France and Belgium only. | Not for Bulgaria yet. |
 | **Scraping services** (Apify actors, Listingrail and similar) | Read portals that have no read API, without the portals' permission. | **No. Rejected:** this is unauthorised scraping (§32). |
+| **BCPEA public sales register** (sales.bcpea.org) | Notices of forced sales by private bailiffs, published by law (Civil Procedure Code), searchable by court district and property type. Each notice has its own page with the starting price, floor area, floor, district and the bidding dates. `robots.txt` allows every page except `/upload/` (the photos). | **Yes, operational** for Sofia and Plovdiv (see below). Legal review recommended before a commercial launch. |
+| **Ministry of Justice sales platform** (zapori.mjs.bg) | Public bailiffs' sale notices. The site is a single-page app that reads its own internal API; there is no published open-data feed or API terms. | **Pending.** Needs API or open-data access from the Ministry. Its internal API was not called. |
+| **National Revenue Agency sales** (sales.nra.bg) | Sales of property seized for tax debts. Answers automated requests with a bot challenge. | **Pending.** Needs NAP's permission or an API. The challenge was not worked around. |
+| **Brave Search API** | Web search results with links to listing pages on portals. Each result would still need checking against its own page, and portals' terms limit what may be shown. | **Pending.** Needs a paid key and the founder's cost approval. Not built. |
+| **Keenable** | Web search for agents. Its terms allow personal use only. | No. |
 
-**Conclusion.** No source can show real Sofia listings in the app without a commercial agreement. The flow was therefore built and tested with demo listings, and the code is ready for a licensed source to be added.
+**Conclusion.** No portal or agency can show its Sofia listings in the app without a commercial agreement. The one source that can be read today is the BCPEA register, because its notices are public by law and its `robots.txt` allows them. It covers forced sales only, so it is a small and particular slice of the market: an agency feed is still the route to ordinary listings.
 
 ### Recommended route for the Sofia pilot
 
@@ -75,41 +80,58 @@ Whichever route is chosen, the written agreement (or the licence terms) must say
 - The API key or credentials. **Do not paste them into chat or into the code.** They go into a Supabase secret (`npx supabase secrets set …`), which a developer sets up once.
 - Approval for any monthly cost.
 
-### What is blocking real listings today
+### Live sources: operational and pending
 
-| | |
-| --- | --- |
-| **Provider** | BULGARIAN PROPERTIES (bulgarianproperties.com), or another Sofia agency with its own stock |
-| **What is needed** | A written agreement that lets PROPORA show their listings in the app (the points under "What to ask for" above), and access to their property feed in **Kyero XML v3** format, the format many agencies already send to international portals. If they use another format, a developer adds a reader for it next to the Kyero one. |
-| **Configuration** | Supabase secrets `LISTINGS_FEED_URL` and `LISTINGS_FEED_SOURCE_NAME` (required), `LISTINGS_FEED_USERNAME` / `LISTINGS_FEED_PASSWORD` (if the feed is protected), `LISTINGS_FEED_SOURCE_WEBSITE`, `LISTINGS_FEED_PHOTOS=allowed` (only if the agreement allows photos), `LISTINGS_FEED_REFRESH_SECONDS` (default 900). In the app: `EXPO_PUBLIC_LIVE_LISTINGS=on`. |
-| **Verified with real listings?** | **No.** No feed is connected, so no real listing has been loaded, and no original listing link or real photo has been opened. The reader is tested with a made-up sample feed in the same format. In the discovery journey test of 5 December 2026, no live source returned listings: every result came from the labelled example selection. |
+A source counts as **operational** only after an end-to-end search in the app returned its listings and their original pages were opened and matched.
 
-### The live source as built (for developers)
+| Source | Cities | Status | Verified how |
+| --- | --- | --- | --- |
+| BCPEA public sales register (`sales.bcpea.org`) | Sofia, Plovdiv | **Operational** | 6 December 2026, through the app at 390 × 844: the search returned 18 current Sofia flat notices and 10 in Plovdiv. Three "Orijinal ilanı aç" links were opened (Sofia notices 93682 and 94054, Plovdiv notice 94609); each page showed the same flat at the same starting price in the same town. |
 
-`supabase/functions/listings-feed/` reads the agency feed on the server and returns listings for sale and monthly rentals:
+Pending connections:
 
-- **Every live listing has** the source's name, an `https` link to the original listing, the asking price, the currency, and `retrievedAt` (when the feed was read). A property missing any of these is left out, and the answer counts how many were left out and why (`excluded`).
-- **Unknown stays unknown.** Parking is `not_stated` unless a feature names a garage or parking space (or says there is none). Coordinates more than 30 km from the centre of Sofia are dropped, so no metro distance is shown for them. Kyero's `<date>` is the last update, so it is not shown as a listing date. Size, bedrooms and neighbourhood are left empty when the feed leaves them out.
-- **Rent evidence.** Properties with `price_freq` `month` become rentals: asking rents with their link and retrieval date. Live rents are only ever compared with live listings.
-- **Access.** Signed-in users only, so the licensed feed is not open to anyone who has the app's public key. The feed is read at most once per refresh interval per server instance.
-- **App side.** `src/features/listings/providers.ts` calls the function when `EXPO_PUBLIC_LIVE_LISTINGS=on`. If the source fails, the search screen and the assistant say why ("not set up", "sign in", "did not answer", "could not be read") and show nothing in place of the live listings: demo listings never fill in for live ones.
-- **Tests.** `supabase/functions/listings-feed/kyero.test.ts` with `fixtures/kyero-sample.xml` (made-up properties).
+| Provider | What is needed | Where it is configured |
+| --- | --- | --- |
+| **An agency feed** (BULGARIAN PROPERTIES or another Sofia agency) | A written agreement that lets PROPORA show their listings (the points under "What to ask for" above), and access to their feed in Kyero XML v3. This would be Sofia's second independent source. | Supabase secrets `LISTINGS_FEED_URL`, `LISTINGS_FEED_SOURCE_NAME` (required), `LISTINGS_FEED_MARKETS` (e.g. `sofia,plovdiv`; default `sofia`), `LISTINGS_FEED_USERNAME` / `LISTINGS_FEED_PASSWORD` (if protected), `LISTINGS_FEED_SOURCE_WEBSITE`, `LISTINGS_FEED_PHOTOS=allowed` (only if the agreement allows photos). The reader is built and tested with a made-up sample feed; no real feed has been read. |
+| **Ministry of Justice** (zapori.mjs.bg) | API or open-data access, with terms that allow display in an app, from the Ministry of Justice. | A new reader in `supabase/functions/listings-feed/`, next to `bcpea.ts`, and the host in the environment's allowed hosts. Not built. |
+| **National Revenue Agency** (sales.nra.bg) | NAP's permission or an API: the site answers automated requests with a bot challenge, which PROPORA does not get round. | A new reader in `listings-feed`. Not built. |
+| **Brave Search API** | An API key (paid) and the founder's approval of the cost. Results would only be shown after each one is checked on its own page. | A Supabase secret for the key and a reader in `listings-feed`. Not built. |
 
-To switch it on once the agreement is signed:
+### The live search as built (for developers)
+
+`supabase/functions/listings-feed/` answers `POST { "city": "Sofia", "country": "BG" }` with `{ market, sources, listings, rentals }`:
+
+- **Cities** are listed in `markets.ts`: Sofia (BCPEA court district 28) and Plovdiv (court district 16). Another city is one entry there.
+- **Sources** are read in parallel (`search.ts`). Each is reported on its own: `ok`, `stale` (the last read failed, so its last successful read is shown and dated, within `LISTINGS_FRESH_HOURS`, default 6) or `failed`. A source is read again at most every `LISTINGS_REFRESH_SECONDS` (default 900). One source failing never hides the others.
+- **The register reader** (`bcpea.ts`) lists every flat type in the city's court district, keeps the city's own notices, and then reads **each notice's own page**. A notice whose page is gone is dropped (`removed_at_source`), a notice whose bidding has ended is dropped (`sale_closed`), and a notice that no longer appears in the register's search is not shown. A notice page is read again at most every 30 minutes; the first search of a city after a restart takes about 20 to 30 seconds.
+- **What is kept from a notice:** the starting price and currency, floor area, floor, district, flat type (mapped from the Bulgarian room count: двустаен = 2 rooms, 1 bedroom = 1+1), the bidding dates, parking only when the notice says a garage or parking space is sold with the flat, and the link to the notice. **Never kept:** the address, the owner, the bailiff's name and contacts, or the notice text. Photos are not copied (`/upload/` is excluded by `robots.txt`); the card says the photos are on the listing.
+- **Every live listing** carries its source, an `https` link to its own page, the price and currency, and `retrievedAt`, the time of the successful read. The card shows it as "son kontrol …".
+- **Access.** Signed-in users only. `LISTINGS_ALLOW_ANONYMOUS=on` lifts that for a local preview only.
+- **App side.** `src/features/listings/providers.ts` asks the function for each covered city when `EXPO_PUBLIC_LIVE_LISTINGS=on`. When every source failed, the screen says the listings cannot be loaded and how each source answered; when some failed, the status line says "kısmi kapsam" and names them; when every source answered and nothing fits, it says so and that it is not an outage, and offers the smallest broader search.
+- **Tests.** `bcpea.test.ts` (made-up pages in the register's markup, `fixtures/bcpea-*.html`), `search.test.ts`, `kyero.test.ts`, and in the app `liveSearch.test.ts`.
+
+To run the live search locally (no Supabase needed):
 
 ```bash
-npx supabase secrets set LISTINGS_FEED_URL="https://…" LISTINGS_FEED_SOURCE_NAME="BULGARIAN PROPERTIES"
-npx supabase secrets set LISTINGS_FEED_USERNAME="…" LISTINGS_FEED_PASSWORD="…"   # only if the feed is protected
+npm run serve:listings          # the function on http://localhost:8000, signed-out access allowed
+EXPO_PUBLIC_LIVE_LISTINGS=on EXPO_PUBLIC_LISTINGS_ENDPOINT=http://127.0.0.1:8000/ npx expo start --web
+```
+
+To deploy it:
+
+```bash
 npx supabase functions deploy listings-feed
 ```
 
-Then set `EXPO_PUBLIC_LIVE_LISTINGS=on`, sign in, choose **Live listings** in the search, and check that a listing's **Open original listing** opens the agency's page. Only then can the live integration be called verified.
+Then build the app with `EXPO_PUBLIC_LIVE_LISTINGS=on` (and without `EXPO_PUBLIC_LISTINGS_ENDPOINT`), sign in, search, and open a listing's **Orijinal ilanı aç**.
+
+**Legal review.** The register's notices are published by law and its `robots.txt` allows the notice pages, but this has not been reviewed by a lawyer. Before a public launch, have counsel confirm that showing notice facts (not personal data) with a link back is acceptable, and whether the Chamber wants to be asked.
 
 Analyses started from a listing store a `listing_origin` (source, demo or live, listing id, link). See [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md).
 
 ### Example selection (four real listings, a fixed copy)
 
-`src/features/listings/demo/sofiaReference.ts` holds four Sofia apartments in Malinova Dolina as Bulgarian Properties listed them on 5 December 2026 (AD91534BG and AD91533BG, two flats of Lux Building 9 on floors 3 and 2; AD89431BG, a top-floor flat with a roof terrace in Lux Building 6; AD89424BG, a two-bedroom flat). Price, area, floor, building, who pays the buyer's commission, facing and terrace are as the agency stated them; parking is "not stated" because the listings do not say. It is the search's data when no live source is connected, and it is never presented as a live search.
+`src/features/listings/demo/sofiaReference.ts` holds four Sofia apartments in Malinova Dolina as Bulgarian Properties listed them on 5 December 2026 (AD91534BG and AD91533BG, two flats of Lux Building 9 on floors 3 and 2; AD89431BG, a top-floor flat with a roof terrace in Lux Building 6; AD89424BG, a two-bedroom flat). Price, area, floor, building, who pays the buyer's commission, facing and terrace are as the agency stated them; parking is "not stated" because the listings do not say. It is shown only in demo mode, which the user opens from the status line under the search ("Demo kayıtlarına geç"), and it is never presented as a live search.
 
 - **Links.** Each listing keeps the address of its original page. The addresses follow the agency's URL pattern and could not be opened from the build environment (its network does not reach the site): check each one opens the right listing before showing the selection to anyone.
 - **Photos.** One photo per listing (`assets/listings/bulgarian-properties/`), labelled as a floor plan, exterior or interior. They are the agency's photos, with its watermark, bundled for the private preview only. Showing them, or the listings, in a public release needs the agency's written permission; until then use the made-up listings or a licensed feed.
@@ -123,7 +145,7 @@ The made-up listings below are no longer listed by the search; they stay readabl
 
 `src/features/listings/demo/sofiaAgency.ts` adds 4 listings from a second made-up agency ("PROPORA demo agency"), to try how the same home listed by two agencies is handled. Three are the same homes as demo listings 002, 003 and 012, rounded a little differently and at a slightly different price; the app shows each of them once, at the lower price, and names the other source on the card ("ve 1 kaynakta daha") and on the listing. The fourth is a different flat in Mladost 1 that looks alike (another floor) and stays separate.
 
-**Same home, several sources.** `src/features/listings/dedupe.ts` merges two listings only when the evidence agrees: different sources; same market, type, currency and bedrooms; floor area within 2 % (at least 1 m²); price within 5 %; same neighbourhood or within 150 m; and the same floor, number of floors and year wherever both listings state them. The cheapest copy is kept; the others stay reachable through their own links. With a live feed this applies across agencies in the same way. Demo listings are always labelled "Örnek" / "Demo" and never mixed with live ones.
+**Same home, several sources.** `src/features/listings/dedupe.ts` merges two listings only when the evidence agrees: different sources; same market, type, currency and bedrooms; floor area within 2 % (at least 1 m²); price within 5 %; same neighbourhood or within 150 m; and the same floor, number of floors and year wherever both listings state them. The cheapest copy is kept, and the card keeps a link to every other source's original listing ("*Source* ilanını aç"). Two listings from one source are never merged: on 6 December two register notices in Sofia had the same district, floor, area and starting price but different room counts, and both stay, because the evidence disagrees. The two Lux Building 9 flats on floors 2 and 3 stay separate even when two sources list them (regression test in `dedupe.test.ts`). With a live feed this applies across agencies in the same way. Demo listings are always labelled "Örnek" / "Demo" and never mixed with live ones.
 
 ### Demo rentals
 
