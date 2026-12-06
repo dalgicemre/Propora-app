@@ -15,6 +15,7 @@ import { useListing } from '@/features/listings/providers';
 import type { SavedListing } from '@/features/listings/saved';
 import { reportHome } from '@/features/shortlist/compare';
 import { placeOf } from '@/features/shortlist/reportText';
+import { askingPriceText } from '@/features/listings/priceText';
 import { useFormat } from '@/hooks/useFormat';
 import { useTranslation } from '@/i18n';
 import { D } from '@/lib/finance';
@@ -44,7 +45,7 @@ export function ShortlistRow({
   const fresh = useListing(item.listingId);
   const home = reportHome('A', item, fresh.data);
   const missing = fresh.isFetched && !fresh.data;
-  const price = fmt.money(home.price, home.currency, { wholeUnits: true });
+  const price = askingPriceText(home, fmt, t);
   const area = home.areaSqm ? t('listings.area', { value: fmt.number(home.areaSqm, D(home.areaSqm).isInteger() ? 0 : 2) }) : undefined;
   const floor = home.floor === undefined ? undefined : home.totalFloors ? t('discover.card.floorOf', { floor: home.floor, total: home.totalFloors }) : t('discover.card.floor', { floor: home.floor });
   const facts = [home.bedrooms === undefined ? undefined : layoutLabel(home.bedrooms, lang), area, floor, home.building].filter(Boolean).join(' · ');

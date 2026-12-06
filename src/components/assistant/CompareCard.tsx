@@ -13,6 +13,7 @@ import { parkingStatus, pricePerSqm, type ParkingStatus } from '@/features/listi
 import { useMetroLabel } from '@/features/listings/metro/useMetroLabel';
 import { DEFAULT_VACANCY, estimateRent, listingYields } from '@/features/listings/rentEvidence';
 import type { Listing, RentalListing } from '@/features/listings/types';
+import { askingPriceText } from '@/features/listings/priceText';
 import { useFormat } from '@/hooks/useFormat';
 import { useTranslation } from '@/i18n';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -38,13 +39,15 @@ export function CompareCard({ items, rentals }: { readonly items: readonly Item[
     const rent = a.monthlyRent ?? (evidence.kind === 'estimate' ? evidence.monthlyRent.toString() : undefined);
     const y = rent ? listingYields(listing, { monthlyRent: rent, vacancyRate: a.vacancyRate ?? DEFAULT_VACANCY }) : undefined;
     const perSqm = pricePerSqm(listing);
+    // A rent is in the listing's currency (or its evidence's); without either it is not shown as money.
+    const rentCurrency = evidence.kind === 'estimate' ? evidence.currency : listing.currency;
     return {
       key: listing.id,
       listing,
       position,
-      price: fmt.money(listing.price, listing.currency, { wholeUnits: true }),
+      price: askingPriceText(listing, fmt, t),
       area: listing.areaSqm ? t('listings.area', { value: fmt.number(listing.areaSqm, areaDigits(listing.areaSqm)) }) : unknown,
-      perSqm: perSqm ? fmt.money(perSqm.toFixed(0), listing.currency, { wholeUnits: true }) : unknown,
+      perSqm: perSqm && listing.currency ? fmt.money(perSqm.toFixed(0), listing.currency, { wholeUnits: true }) : unknown,
       size: [
         listing.bedrooms === undefined
           ? undefined
@@ -57,8 +60,8 @@ export function CompareCard({ items, rentals }: { readonly items: readonly Item[
         .join(' · ') || unknown,
       neighborhood: listing.neighborhood ?? unknown,
       parking: parkingStatus(listing),
-      rent: rent
-        ? `${t('assistant.rent.perMonth', { value: fmt.money(rent, listing.currency, { wholeUnits: true }) })}${a.monthlyRent ? ` (${t('assistant.yields.sourceUser')})` : ''}`
+      rent: rent && rentCurrency
+        ? `${t('assistant.rent.perMonth', { value: fmt.money(rent, rentCurrency, { wholeUnits: true }) })}${a.monthlyRent ? ` (${t('assistant.yields.sourceUser')})` : ''}`
         : t('assistant.compare.notEnough'),
       gross: y?.grossYield.ok ? fmt.percent(y.grossYield.value) : t('assistant.compare.notEnough'),
     };

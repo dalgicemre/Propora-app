@@ -291,6 +291,11 @@ export default function DiscoverScreen() {
                   {t('listings.missingRate', { pairs: view.missingRates.join(', ') })}
                 </Text>
               ) : null}
+              {view.unpriced ? (
+                <Text variant="caption" color="textTertiary" testID="assistant-unpriced">
+                  {t('listings.unpriced', { count: view.unpriced })}
+                </Text>
+              ) : null}
             </View>
 
             {results.length === 0 ? (

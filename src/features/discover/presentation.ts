@@ -8,7 +8,7 @@
  */
 import { hasConfirmedParking, parkingStatus, type ParkingStatus } from '@/features/listings/filter';
 import { nearestMetro, type MetroDistance } from '@/features/listings/metro/distance';
-import type { BedroomOption, Listing, ListingFilters, ListingSort } from '@/features/listings/types';
+import { askingPrice, type BedroomOption, type Listing, type ListingFilters, type ListingSort } from '@/features/listings/types';
 import { D } from '@/lib/finance';
 
 export type Lang = 'tr' | 'en';
@@ -157,12 +157,13 @@ export function matchReason(l: Listing, f: ListingFilters): MatchReason | undefi
   if (f.parking !== 'any' && hasConfirmedParking(l) && (l.parking === 'garage' || l.parking === 'parking_space')) {
     return { kind: 'parking', parking: l.parking };
   }
-  if (f.maxPrice && l.currency === f.currency) {
-    const headroom = D(f.maxPrice).minus(l.price);
-    if (headroom.greaterThanOrEqualTo(1000)) return { kind: 'under_budget', headroom: headroom.toFixed(0), currency: l.currency };
+  const asking = askingPrice(l);
+  if (f.maxPrice && asking?.currency === f.currency) {
+    const headroom = D(f.maxPrice).minus(asking.amount);
+    if (headroom.greaterThanOrEqualTo(1000)) return { kind: 'under_budget', headroom: headroom.toFixed(0), currency: asking.currency };
     if (headroom.greaterThanOrEqualTo(0)) return { kind: 'at_budget' };
   }
-  if (f.minPrice && l.currency === f.currency && D(l.price).greaterThanOrEqualTo(f.minPrice)) return { kind: 'in_range' };
+  if (f.minPrice && asking?.currency === f.currency && D(asking.amount).greaterThanOrEqualTo(f.minPrice)) return { kind: 'in_range' };
   if (f.bedrooms.length && l.bedrooms !== undefined) return { kind: 'layout', bedrooms: l.bedrooms };
   if (f.propertyType && f.propertyType === l.propertyType) return { kind: 'type' };
   return undefined;

@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 
 import { Badge, Button, Text } from '@/components/ui';
 import type { SavedListing } from '@/features/listings/saved';
+import { askingPriceText } from '@/features/listings/priceText';
 import { useFormat } from '@/hooks/useFormat';
 import { useTranslation } from '@/i18n';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -12,7 +13,7 @@ export function SavedListingRow({ item, divider, onRemove }: { readonly item: Sa
   const { t } = useTranslation();
   const fmt = useFormat();
   const { colors, spacing } = useTheme();
-  const price = fmt.money(item.price, item.currency, { wholeUnits: true });
+  const price = askingPriceText(item, fmt, t);
   return (
     <View
       style={{

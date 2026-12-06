@@ -23,6 +23,7 @@ import { useAnalysisDraft, validateDraft, withUserFxRate } from '@/features/anal
 import { useListing } from '@/features/listings/providers';
 import { draftFromListing, withEstimates } from '@/features/listings/toDraft';
 import type { Listing } from '@/features/listings/types';
+import { askingPriceText } from '@/features/listings/priceText';
 import { useFormat } from '@/hooks/useFormat';
 import { useLocale } from '@/hooks/useLocale';
 import { useTranslation } from '@/i18n';
@@ -139,7 +140,7 @@ function FromListingForm({ listing, prefill }: { readonly listing: Listing; read
             {demo ? <Badge label={t('listings.demoBadge')} tone="warning" /> : null}
           </View>
           <Text variant="headline">{listing.title}</Text>
-          <KeyValue label={t('listings.askingPrice')} value={fmt.money(listing.price, currency, { wholeUnits: true })} />
+          <KeyValue label={t('listings.askingPrice')} value={askingPriceText(listing, fmt, t)} />
           <KeyValue label={t('listings.location')} value={location} />
           {listing.areaSqm ? (
             <KeyValue label={t('analyzer.area')} value={t('listings.area', { value: fmt.number(listing.areaSqm, areaDigits(listing.areaSqm)) })} />

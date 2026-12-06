@@ -55,8 +55,8 @@ export function buildAssistantRequest(input: {
       return {
         position: i + 1,
         neighborhood: l.neighborhood?.slice(0, 80),
-        price: plainAmount(l.price),
-        currency: l.currency,
+        // A listing that states no price is sent without one, never with a guess.
+        ...(l.price && l.currency ? { price: plainAmount(l.price), currency: l.currency } : {}),
         bedrooms: l.bedrooms,
         parking: l.parking,
         metroDistanceM: metro?.meters,

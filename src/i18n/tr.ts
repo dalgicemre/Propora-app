@@ -580,6 +580,8 @@ export const tr: Translation = {
     },
     card: {
       noPhoto: 'Fotoğraf yok',
+      photosAtSource: 'Fotoğraflar ilanda',
+      moreAtSource: 'Fotoğraflar ve ayrıntılar ilanda',
       photo: 'İlan fotoğrafı',
       position: '{{position}}. sonuç',
       perSqm: '{{value}}/m²',
@@ -916,6 +918,12 @@ export const tr: Translation = {
     },
   },
   listings: {
+    unpriced_one: '{{count}} ilan fiyat belirtmediği için fiyat aralığına alınmadı.',
+    unpriced_other: '{{count}} ilan fiyat belirtmediği için fiyat aralığına alınmadı.',
+    price: {
+      notStated: 'Fiyat belirtilmemiş',
+      atSource: 'Fiyat ilanda',
+    },
     title: 'Satılık mülkler',
     modeLabel: 'İlan kaynağı',
     modeLive: 'Gerçek ilanlar',

@@ -14,12 +14,15 @@
  * - Prices in another currency are converted with the user's own exchange
  *   rates. Without a rate the listing is left out and the missing pair is
  *   reported, never compared at a guessed rate.
+ * - A listing that states no price is left out of a price range, and counted
+ *   (`unpriced`) so the screen can say so. Without a range it is listed, after
+ *   the priced ones in any price order; no price is ever estimated for it.
  */
 import { D, fxRateBetween, type Decimal, type FxRate } from '@/lib/finance';
 
 import { metroBand, nearestMetro } from './metro/distance';
 import { isInPlace } from './places';
-import type { BedroomOption, Listing, ListingFilters, ListingSearchResult } from './types';
+import { askingPrice, type BedroomOption, type Listing, type ListingFilters, type ListingSearchResult } from './types';
 
 export function hasConfirmedParking(l: Listing): boolean {
   return l.parking === 'garage' || l.parking === 'parking_space';
@@ -51,9 +54,9 @@ function isPositiveNumber(v: string | undefined): v is string {
   }
 }
 
-/** Asking price per m², or undefined when the area is not stated. */
+/** Asking price per m², or undefined when the price or the area is not stated. */
 export function pricePerSqm(l: Listing): Decimal | undefined {
-  if (!isPositiveNumber(l.areaSqm)) return undefined;
+  if (!isPositiveNumber(l.areaSqm) || !isPositiveNumber(l.price)) return undefined;
   return D(l.price).dividedBy(l.areaSqm);
 }
 
@@ -65,7 +68,9 @@ export function filterListings(
   const min = isPositiveNumber(filters.minPrice) ? D(filters.minPrice) : undefined;
   const max = isPositiveNumber(filters.maxPrice) ? D(filters.maxPrice) : undefined;
   const missing = new Set<string>();
-  const priced: { listing: Listing; price: Decimal }[] = [];
+  let unpriced = 0;
+  /** `price` in the search's currency; undefined when the listing states none, or has no rate and no range asks for one. */
+  const priced: { listing: Listing; price?: Decimal }[] = [];
 
   for (const l of listings) {
     if (!isInPlace(l, filters.place)) continue;
@@ -73,27 +78,35 @@ export function filterListings(
     if (filters.parking === 'required' && !hasConfirmedParking(l)) continue;
     if (!matchesBedrooms(l, filters.bedrooms)) continue;
 
-    const rate = fxRateBetween(l.currency, filters.currency, rates);
+    const asking = askingPrice(l);
+    if (!asking) {
+      if (min || max) unpriced += 1;
+      else priced.push({ listing: l });
+      continue;
+    }
+    const rate = fxRateBetween(asking.currency, filters.currency, rates);
     if (!rate.ok) {
       // Without a price range the listing can still be shown in its own currency.
       if (min || max) {
-        missing.add(`${l.currency}/${filters.currency}`);
+        missing.add(`${asking.currency}/${filters.currency}`);
         continue;
       }
-      priced.push({ listing: l, price: D(l.price) });
+      priced.push({ listing: l, price: D(asking.amount) });
       continue;
     }
-    const price = D(l.price).times(rate.value);
+    const price = D(asking.amount).times(rate.value);
     if (min && price.lessThan(min)) continue;
     if (max && price.greaterThan(max)) continue;
     priced.push({ listing: l, price });
   }
 
-  const byPrice = (a: (typeof priced)[number], b: (typeof priced)[number]) => a.price.comparedTo(b.price);
+  // A listing without a price comes after every priced one, whichever way prices are ordered.
+  const unstated = (a: (typeof priced)[number], b: (typeof priced)[number]) => Number(!a.price) - Number(!b.price);
+  const byPrice = (a: (typeof priced)[number], b: (typeof priced)[number]) => (a.price && b.price ? a.price.comparedTo(b.price) : unstated(a, b));
   const baseOrder = (a: (typeof priced)[number], b: (typeof priced)[number]): number => {
     switch (filters.sort) {
       case 'price_desc':
-        return -byPrice(a, b);
+        return unstated(a, b) || -byPrice(a, b);
       case 'price_per_sqm': {
         const pa = pricePerSqm(a.listing);
         const pb = pricePerSqm(b.listing);
@@ -129,5 +142,5 @@ export function filterListings(
     return baseOrder(a, b);
   });
 
-  return { items: sorted.map((p) => p.listing), missingRates: [...missing].sort() };
+  return { items: sorted.map((p) => p.listing), missingRates: [...missing].sort(), unpriced };
 }

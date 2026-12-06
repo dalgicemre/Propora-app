@@ -23,8 +23,9 @@ export interface SavedListing {
   readonly url?: string;
   readonly title: string;
   readonly neighborhood?: string;
-  readonly price: string;
-  readonly currency: string;
+  /** As the listing stated it; absent when it states none. */
+  readonly price?: string;
+  readonly currency?: string;
   readonly retrievedAt: string;
   readonly savedAt: string;
   /** The facts a comparison needs, as stated when saved (absent in records saved before they were kept). */

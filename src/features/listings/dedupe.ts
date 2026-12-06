@@ -13,14 +13,14 @@
  * - the same neighbourhood, or stated points within 150 m of each other;
  * - the same floor and building year where both state them.
  *
- * A listing without a floor area or bedrooms never matches: too little to
- * go on. The cheapest copy is shown, with the others named on it, so the
+ * A listing without a floor area, bedrooms or a stated price never
+ * matches: too little to go on. The cheapest copy is shown, with the others named on it, so the
  * user sees the lowest asking price and every source that lists the home.
  */
 import { D } from '@/lib/finance';
 
 import { distanceMeters } from './metro/distance';
-import type { Listing, ListingCopy } from './types';
+import { askingPrice, type Listing, type ListingCopy } from './types';
 
 const AREA_TOLERANCE = 0.02;
 const PRICE_TOLERANCE = 0.05;
@@ -31,7 +31,10 @@ const sameText = (a: string, b: string) => a.trim().toLocaleLowerCase('en') === 
 /** Whether two listings are the same home, on the evidence they state. */
 export function isSameHome(a: Listing, b: Listing): boolean {
   if (a.source.id === b.source.id || a.source.kind !== b.source.kind) return false;
-  if (a.market !== b.market || a.propertyType !== b.propertyType || a.currency !== b.currency) return false;
+  if (a.market !== b.market || !a.propertyType || a.propertyType !== b.propertyType) return false;
+  const pa = askingPrice(a);
+  const pb = askingPrice(b);
+  if (!pa || !pb || pa.currency !== pb.currency) return false;
   if (a.bedrooms === undefined || b.bedrooms === undefined || a.bedrooms !== b.bedrooms) return false;
   if (!a.areaSqm || !b.areaSqm) return false;
 
@@ -41,8 +44,8 @@ export function isSameHome(a: Listing, b: Listing): boolean {
   const areaGap = areaA.minus(areaB).abs();
   if (areaGap.greaterThan(Math.max(1, areaA.times(AREA_TOLERANCE).toNumber()))) return false;
 
-  const priceA = D(a.price);
-  const priceB = D(b.price);
+  const priceA = D(pa.amount);
+  const priceB = D(pb.amount);
   if (priceA.lessThanOrEqualTo(0) || priceB.lessThanOrEqualTo(0)) return false;
   if (priceA.minus(priceB).abs().dividedBy(priceA).greaterThan(PRICE_TOLERANCE)) return false;
 
@@ -63,7 +66,8 @@ function copyOf(l: Listing): ListingCopy {
 
 /** Cheapest first; then the one with photos; then the id, so the choice never changes between runs. */
 function preferred(a: Listing, b: Listing): number {
-  const byPrice = D(a.price).comparedTo(D(b.price));
+  // Only listings that state a price are ever grouped (isSameHome).
+  const byPrice = D(a.price ?? 0).comparedTo(D(b.price ?? 0));
   if (byPrice) return byPrice;
   const byPhotos = Number(b.photos.length > 0) - Number(a.photos.length > 0);
   return byPhotos || a.id.localeCompare(b.id);

@@ -5,7 +5,7 @@
  * difference both listings give a value for.
  */
 import type { SavedListing } from '@/features/listings/saved';
-import type { BuyerCommission, Listing, ListingPhoto, ListingSourceKind, ParkingInfo } from '@/features/listings/types';
+import { askingPrice, type BuyerCommission, type Listing, type ListingPhoto, type ListingSourceKind, type ParkingInfo } from '@/features/listings/types';
 import { D } from '@/lib/finance';
 
 export type Letter = 'A' | 'B';
@@ -18,8 +18,9 @@ export interface ReportHome {
   readonly neighborhood?: string;
   readonly city?: string;
   readonly country?: string;
-  readonly price: string;
-  readonly currency: string;
+  /** Absent when the listing states no price: the report says "not stated", never a figure. */
+  readonly price?: string;
+  readonly currency?: string;
   readonly areaSqm?: string;
   readonly bedrooms?: number;
   readonly floor?: number;
@@ -94,9 +95,9 @@ export function reportHome(letter: Letter, saved: SavedListing, listing: Listing
   };
 }
 
-/** Price per m², whole units; undefined without a stated area. */
+/** Price per m², whole units; undefined without a stated price and area. */
 export function pricePerSqm(h: Pick<ReportHome, 'price' | 'areaSqm'>): string | undefined {
-  if (!h.areaSqm || !D(h.areaSqm).greaterThan(0)) return undefined;
+  if (!h.price || !h.areaSqm || !D(h.areaSqm).greaterThan(0)) return undefined;
   return D(h.price).dividedBy(h.areaSqm).toFixed(0);
 }
 
@@ -112,7 +113,7 @@ export type OtherDifference =
   | { readonly field: 'commission'; readonly a: BuyerCommission; readonly b: BuyerCommission };
 
 export interface ReportSummary {
-  /** Undefined when the prices are in different currencies. */
+  /** Undefined when the prices are in different currencies, or either home states none. */
   readonly price?: { readonly same: true } | { readonly same: false; readonly cheaper: Letter; readonly difference: string; readonly currency: string };
   /** Undefined when either area is not stated. */
   readonly area?: { readonly same: true } | { readonly same: false; readonly larger: Letter; readonly difference: string };
@@ -123,13 +124,15 @@ export interface ReportSummary {
 
 /** The key differences between two homes, from stated facts only. */
 export function summarize(a: ReportHome, b: ReportHome): ReportSummary {
-  const otherCurrency = a.currency !== b.currency;
+  const pa = askingPrice(a);
+  const pb = askingPrice(b);
+  const otherCurrency = !!pa && !!pb && pa.currency !== pb.currency;
   let price: ReportSummary['price'];
-  if (!otherCurrency) {
-    const diff = D(a.price).minus(b.price);
+  if (pa && pb && !otherCurrency) {
+    const diff = D(pa.amount).minus(pb.amount);
     price = diff.isZero()
       ? { same: true }
-      : { same: false, cheaper: diff.isNegative() ? 'A' : 'B', difference: diff.abs().toFixed(0), currency: a.currency };
+      : { same: false, cheaper: diff.isNegative() ? 'A' : 'B', difference: diff.abs().toFixed(0), currency: pa.currency };
   }
   let area: ReportSummary['area'];
   if (a.areaSqm && b.areaSqm) {
@@ -139,9 +142,9 @@ export function summarize(a: ReportHome, b: ReportHome): ReportSummary {
   const others: OtherDifference[] = [];
   if (a.floor !== undefined && b.floor !== undefined && a.floor !== b.floor) others.push({ field: 'floor', a: a.floor, b: b.floor });
   if (a.bedrooms !== undefined && b.bedrooms !== undefined && a.bedrooms !== b.bedrooms) others.push({ field: 'rooms', a: a.bedrooms, b: b.bedrooms });
-  const pa = statedParking(a.parking);
-  const pb = statedParking(b.parking);
-  if (pa && pb && pa !== pb) others.push({ field: 'parking', a: pa, b: pb });
+  const parkA = statedParking(a.parking);
+  const parkB = statedParking(b.parking);
+  if (parkA && parkB && parkA !== parkB) others.push({ field: 'parking', a: parkA, b: parkB });
   if (a.buyerCommission && b.buyerCommission && a.buyerCommission !== b.buyerCommission) {
     others.push({ field: 'commission', a: a.buyerCommission, b: b.buyerCommission });
   }

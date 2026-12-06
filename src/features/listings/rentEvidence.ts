@@ -26,7 +26,7 @@ import {
   type Metric,
 } from '@/lib/finance';
 
-import type { Listing, RentalListing } from './types';
+import { askingPrice, type Listing, type RentalListing } from './types';
 
 export const MIN_COMPARABLES = 3;
 /** Floor areas within ±25% count as comparable. */
@@ -135,7 +135,9 @@ export function estimateRent(listing: Listing, rentals: readonly RentalListing[]
   if (!listing.neighborhood) missing.push('no_neighborhood');
   if (listing.bedrooms === undefined) missing.push('no_bedrooms');
   if (comparables.length < MIN_COMPARABLES) missing.push('too_few_comparables');
-  if (missing.length) return { kind: 'insufficient', basis, comparables, missing };
+  // Comparables share the listing's currency, so a listing without one has none (too_few_comparables).
+  const currency = listing.currency;
+  if (missing.length || !currency) return { kind: 'insufficient', basis, comparables, missing };
 
   const area = positive(listing.areaSqm);
   const perSqm = comparables.map((c) => c.rentPerSqm);
@@ -148,7 +150,7 @@ export function estimateRent(listing: Listing, rentals: readonly RentalListing[]
       monthlyRent: median(perSqm).times(area).toDecimalPlaces(0),
       low: minOf(perSqm).times(area).toDecimalPlaces(0),
       high: maxOf(perSqm).times(area).toDecimalPlaces(0),
-      currency: listing.currency,
+      currency,
     };
   }
   const rents = comparables.map((c) => D(c.rental.monthlyRent));
@@ -160,7 +162,7 @@ export function estimateRent(listing: Listing, rentals: readonly RentalListing[]
     monthlyRent: median(rents).toDecimalPlaces(0),
     low: minOf(rents),
     high: maxOf(rents),
-    currency: listing.currency,
+    currency,
   };
 }
 
@@ -199,15 +201,16 @@ export interface YieldBreakdown {
   readonly noi: Decimal;
 }
 
-/** Gross and net yield for a listing from the finance engine. Undefined when there is no rent to use. */
+/** Gross and net yield for a listing from the finance engine. Undefined when there is no rent to use, or the listing states no price. */
 export function listingYields(listing: Listing, a: YieldAssumptions): YieldBreakdown | undefined {
   const rent = positive(a.monthlyRent);
-  if (!rent || !isCurrencyCode(listing.currency)) return undefined;
+  const asking = askingPrice(listing);
+  if (!rent || !asking || !isCurrencyCode(asking.currency)) return undefined;
   const costs = positive(a.annualCosts);
   const purchaseRate = positive(a.purchaseCostRate);
   const inputs: InvestmentInputs = {
-    currency: listing.currency,
-    purchasePrice: listing.price,
+    currency: asking.currency,
+    purchasePrice: asking.amount,
     areaSqm: positive(listing.areaSqm)?.toString(),
     monthlyRent: rent.toString(),
     vacancyRate: a.vacancyRate,

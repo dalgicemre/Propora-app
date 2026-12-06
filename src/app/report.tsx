@@ -22,6 +22,7 @@ import { pickPair, reportHome, type ReportHome } from '@/features/shortlist/comp
 import { exportReport, REPORT_EXPORT } from '@/features/shortlist/exportReport';
 import { comparisonReportHtml } from '@/features/shortlist/reportHtml';
 import { placeOf, reportDocument, reportText, type ReportRow } from '@/features/shortlist/reportText';
+import { askingPriceText } from '@/features/listings/priceText';
 import { useFormat } from '@/hooks/useFormat';
 import { useTranslation } from '@/i18n';
 import { track } from '@/lib/analytics';
@@ -48,7 +49,7 @@ function HomeHeading({ home }: { readonly home: ReportHome }) {
           <Icon name="photo" size={22} color={colors.textTertiary} />
         )}
       </View>
-      <Text variant="figureM">{fmt.money(home.price, home.currency, { wholeUnits: true })}</Text>
+      <Text variant="figureM">{askingPriceText(home, fmt, t)}</Text>
       <Text variant="subhead" weight="medium" numberOfLines={2}>
         {[placeOf(home, i18n.language === 'tr' ? 'tr' : 'en', fmt.locale), home.building].filter(Boolean).join(' · ')}
       </Text>

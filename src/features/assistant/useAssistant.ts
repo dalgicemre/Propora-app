@@ -51,6 +51,8 @@ export interface AssistantView {
   /** The matches on screen; positions count in this list. */
   readonly shown: readonly Listing[];
   readonly missingRates: readonly string[];
+  /** Listings a price range left out only because they state no price. */
+  readonly unpriced: number;
   /** Every listing of the market in the current mode, before filters (for cards about a listing no longer shown). */
   readonly everything: readonly Listing[];
   /** Rent evidence for the market in the current mode. */
@@ -215,6 +217,7 @@ export function useAssistant(): AssistantView {
     results: search.items,
     shown,
     missingRates: search.missingRates,
+    unpriced: search.unpriced,
     everything: all,
     rentals: rentals.data ?? NO_RENTALS,
     loading: listings.isLoading,

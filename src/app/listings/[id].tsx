@@ -31,6 +31,7 @@ import { estimateRent } from '@/features/listings/rentEvidence';
 import { useSavedListings } from '@/features/listings/saved';
 import { sourceName } from '@/features/listings/sourceName';
 import type { Listing } from '@/features/listings/types';
+import { askingPriceText } from '@/features/listings/priceText';
 import { useFormat } from '@/hooks/useFormat';
 import { useLocale } from '@/hooks/useLocale';
 import { useTranslation } from '@/i18n';
@@ -85,13 +86,10 @@ function ListingDetail({ listing }: { readonly listing: Listing }) {
   const rows: { label: string; value: string }[] = [
     {
       label: t('listings.askingPrice'),
-      value: fmt.money(listing.price, listing.currency, { wholeUnits: true }),
+      value: askingPriceText(listing, fmt, t),
     },
     { label: t('listings.location'), value: location },
-    {
-      label: t('listings.propertyType'),
-      value: t(`propertyType.${listing.propertyType}`),
-    },
+    ...(listing.propertyType ? [{ label: t('listings.propertyType'), value: t(`propertyType.${listing.propertyType}`) }] : []),
     ...(listing.areaSqm
       ? [
           {
@@ -239,9 +237,9 @@ function ListingDetail({ listing }: { readonly listing: Listing }) {
         <View style={{ gap: spacing.xs }}>
           {demo ? <Badge label={t('listings.demoBadge')} tone="warning" /> : null}
           <Text variant="figureL" testID="listing-price">
-            {fmt.money(listing.price, listing.currency, { wholeUnits: true })}
+            {askingPriceText(listing, fmt, t)}
           </Text>
-          {perSqm ? (
+          {perSqm && listing.currency ? (
             <Text variant="footnote" color="textSecondary">
               {t('listings.pricePerSqm', {
                 value: fmt.money(perSqm, listing.currency, {
@@ -423,7 +421,7 @@ function ListingDetail({ listing }: { readonly listing: Listing }) {
                 return (
                   <View key={c.id} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
                     <Text variant="footnote" style={{ flex: 1 }}>
-                      {`${sourceName(c.source, t)} · ${fmt.money(c.price, c.currency, { wholeUnits: true })}`}
+                      {`${sourceName(c.source, t)} · ${askingPriceText(c, fmt, t)}`}
                     </Text>
                     {copyUrl ? (
                       <Button label={t('listings.openOriginal')} icon="external" variant="ghost" size="sm" onPress={() => openSource(copyUrl)} />

@@ -32,6 +32,7 @@ import { SOFIA_DEMO_RENTALS } from './demo/sofiaRentals';
 import { dedupeListings } from './dedupe';
 import { filterListings } from './filter';
 import { isInPlace, placeKey, TEST_PLACE, type SearchPlace } from './places';
+import { withinTerms } from './terms';
 import type { Listing, ListingFilters, ListingSearchResult, ListingSource, ListingSourceKind, RentalListing } from './types';
 
 export interface ListingsProvider {
@@ -200,8 +201,14 @@ export function placesWithListings(mode: ListingSourceKind): readonly SearchPlac
 /** Every listing at a place in one mode, the same home at several sources shown once. */
 export async function searchListings(mode: ListingSourceKind, place: SearchPlace): Promise<readonly Listing[]> {
   const lists = await Promise.all(providersFor(mode, place).map((p) => p.search(place)));
-  // A provider of one mode must never return listings of the other, nor listings outside the place.
-  return dedupeListings(lists.flat().filter((l) => l.source.kind === mode && isInPlace(l, place)));
+  // A provider of one mode must never return listings of the other, nor listings outside the place,
+  // and nothing a source's terms do not allow reaches a screen.
+  return dedupeListings(
+    lists
+      .flat()
+      .filter((l) => l.source.kind === mode && isInPlace(l, place))
+      .map(withinTerms),
+  );
 }
 
 export async function getListing(id: string): Promise<Listing | undefined> {
@@ -212,7 +219,7 @@ export async function getListing(id: string): Promise<Listing | undefined> {
       if (!l) continue;
       // As the search shows it, with the other sources of the same home.
       const shown = (await searchListings(mode, { city: l.city, country: l.country })).find((x) => x.id === id);
-      return shown ?? l;
+      return shown ?? withinTerms(l);
     }
   }
   return undefined;
@@ -259,7 +266,7 @@ export function useListingSearch(mode: ListingSourceKind, filters: ListingFilter
   const rates = useSettings((s) => s.fxRates);
   const query = usePlaceListings(mode, filters.place);
   const result = useMemo(
-    () => (query.data ? filterListings(query.data, filters, rates) : { items: [], missingRates: [] }),
+    () => (query.data ? filterListings(query.data, filters, rates) : { items: [], missingRates: [], unpriced: 0 }),
     [query.data, filters, rates],
   );
   return {

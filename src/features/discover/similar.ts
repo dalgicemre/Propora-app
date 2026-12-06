@@ -12,7 +12,7 @@
  */
 import { hasConfirmedParking } from '@/features/listings/filter';
 import { distanceMeters } from '@/features/listings/metro/distance';
-import type { BuyerCommission, Listing } from '@/features/listings/types';
+import { askingPrice, type BuyerCommission, type Listing } from '@/features/listings/types';
 import { D } from '@/lib/finance';
 
 /** Where a similar home is, relative to the reference. */
@@ -81,6 +81,12 @@ function relativeGap(a: number | undefined, b: number | undefined): number {
 }
 
 const area = (l: Listing) => (l.areaSqm ? Number(l.areaSqm) : undefined);
+/** Both prices, when both homes state one in the same currency; a price that is not stated is never compared. */
+function prices(ref: Listing, l: Listing): { readonly ref: string; readonly other: string; readonly currency: string } | undefined {
+  const a = askingPrice(ref);
+  const b = askingPrice(l);
+  return a && b && a.currency === b.currency ? { ref: a.amount, other: b.amount, currency: a.currency } : undefined;
+}
 
 function factsOf(ref: Listing, l: Listing): SimilarFact[] {
   const facts: SimilarFact[] = [];
@@ -90,18 +96,19 @@ function factsOf(ref: Listing, l: Listing): SimilarFact[] {
   if (areaGap >= MIN_AREA_GAP) facts.push({ kind: 'larger', sqm: areaGap });
   else if (areaGap <= -MIN_AREA_GAP) facts.push({ kind: 'smaller', sqm: -areaGap });
 
-  if (ref.currency === l.currency) {
-    const priceGap = D(ref.price).minus(l.price);
-    const minGap = Math.max(MIN_PRICE_GAP, Number(ref.price) * 0.01);
-    if (priceGap.greaterThanOrEqualTo(minGap)) facts.push({ kind: 'cheaper', amount: priceGap.toFixed(0), currency: ref.currency });
-    else if (priceGap.negated().greaterThanOrEqualTo(minGap)) facts.push({ kind: 'pricier', amount: priceGap.negated().toFixed(0), currency: ref.currency });
+  const p = prices(ref, l);
+  if (p) {
+    const priceGap = D(p.ref).minus(p.other);
+    const minGap = Math.max(MIN_PRICE_GAP, Number(p.ref) * 0.01);
+    if (priceGap.greaterThanOrEqualTo(minGap)) facts.push({ kind: 'cheaper', amount: priceGap.toFixed(0), currency: p.currency });
+    else if (priceGap.negated().greaterThanOrEqualTo(minGap)) facts.push({ kind: 'pricier', amount: priceGap.negated().toFixed(0), currency: p.currency });
   }
   if (ref.bedrooms !== undefined && l.bedrooms !== undefined && ref.bedrooms !== l.bedrooms) facts.push({ kind: 'bedrooms', delta: l.bedrooms - ref.bedrooms });
   if (hasConfirmedParking(l) && !hasConfirmedParking(ref)) facts.push({ kind: 'parking' });
   if (ref.buyerCommission && l.buyerCommission && ref.buyerCommission !== l.buyerCommission) facts.push({ kind: 'commission', commission: l.buyerCommission });
 
   if (facts.length) return facts.slice(0, MAX_FACTS);
-  const exact = ref.currency === l.currency && D(ref.price).equals(l.price) && refArea !== undefined && refArea === lArea;
+  const exact = !!p && D(p.ref).equals(p.other) && refArea !== undefined && refArea === lArea;
   return [{ kind: 'alike', same: exact }];
 }
 
@@ -111,17 +118,17 @@ function factsOf(ref: Listing, l: Listing): SimilarFact[] {
  */
 export function similarHomes(ref: Listing, matches: readonly Listing[], limit = SIMILAR_LIMIT): SimilarHome[] {
   const itself = new Set([ref.id, ...(ref.alsoListedAt ?? []).map((c) => c.id)]);
-  const refPrice = Number(ref.price);
   return matches
     .filter((l) => !itself.has(l.id))
     .map((l) => {
       const { place, gap } = placeOf(ref, l);
-      const price = ref.currency === l.currency ? relativeGap(refPrice, Number(l.price)) : 0.5;
+      const p = prices(ref, l);
+      const price = p ? relativeGap(Number(p.ref), Number(p.other)) : 0.5;
       const size = relativeGap(area(ref), area(l));
       const rooms = ref.bedrooms !== undefined && l.bedrooms !== undefined ? Math.min(1, Math.abs(l.bedrooms - ref.bedrooms) / 2) : 0.5;
       const score = WEIGHTS.place * gap + WEIGHTS.price * price + WEIGHTS.size * size + WEIGHTS.rooms * rooms;
       return { listing: l, place, facts: factsOf(ref, l), score };
     })
-    .sort((a, b) => a.score - b.score || D(a.listing.price).comparedTo(D(b.listing.price)) || a.listing.id.localeCompare(b.listing.id))
+    .sort((a, b) => a.score - b.score || D(a.listing.price ?? 0).comparedTo(D(b.listing.price ?? 0)) || a.listing.id.localeCompare(b.listing.id))
     .slice(0, limit);
 }

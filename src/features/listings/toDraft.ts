@@ -2,9 +2,12 @@
  * Starts an investment analysis from a listing. Price, currency, location,
  * size and rooms come from the listing and are tagged "from listing", so the
  * analysis always shows which numbers the seller stated and which the user
- * estimated. Nothing the listing does not state is filled in.
+ * estimated. Nothing the listing does not state is filled in: a listing
+ * without a price leaves the price for the user to enter, and one without a
+ * type starts as "other" for the user to set.
  */
 import type { ListingOrigin } from '@/domain/types';
+import { defaultCurrencyForCountry } from '@/domain/reference';
 import { newDraft, type AnalysisDraft } from '@/features/analysis/draft';
 
 import type { Listing } from './types';
@@ -21,11 +24,12 @@ export function listingOrigin(l: Listing): ListingOrigin {
 }
 
 export function draftFromListing(l: Listing, reportingCurrency: string): AnalysisDraft {
-  const base = newDraft({ currency: l.currency, reportingCurrency, country: l.country });
+  // The analysis needs a currency; without a stated price, the country's usual one, which the user can change.
+  const base = newDraft({ currency: l.currency ?? defaultCurrencyForCountry(l.country) ?? reportingCurrency, reportingCurrency, country: l.country });
   return {
     ...base,
     name: l.title.slice(0, 120),
-    propertyType: l.propertyType,
+    propertyType: l.propertyType ?? 'other',
     city: l.city,
     neighborhood: l.neighborhood,
     listingUrl: l.url,
@@ -36,7 +40,7 @@ export function draftFromListing(l: Listing, reportingCurrency: string): Analysi
     areaSqm: l.areaSqm,
     provenance: {
       ...base.provenance,
-      purchasePrice: 'listing',
+      ...(l.price ? { purchasePrice: 'listing' as const } : {}),
       ...(l.areaSqm ? { areaSqm: 'listing' as const } : {}),
     },
     // Not `isDemo`: that marks the built-in sample portfolio. An analysis of a

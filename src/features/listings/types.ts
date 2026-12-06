@@ -14,12 +14,35 @@ import type { SearchPlace } from './places';
  */
 export type ListingSourceKind = 'demo' | 'live';
 
+/**
+ * Parts of a listing a source's terms may or may not let PROPORA show.
+ * - `price`: the asking price and its currency.
+ * - `photos`: the source's photos.
+ * - `description`: the listing's own text.
+ * - `facts`: type, size, rooms, floor, building, parking, commission and the like.
+ * - `location`: the map position (and so the metro distance).
+ * The title, the place searched, the source's name and the link to the
+ * listing are always shown: a result without them cannot be checked.
+ */
+export const LISTING_PARTS = ['price', 'photos', 'description', 'facts', 'location'] as const;
+export type ListingPart = (typeof LISTING_PARTS)[number];
+
+/** What a source's terms let PROPORA show. */
+export interface SourceTerms {
+  /** The parts that may be shown; every other part is removed before a listing reaches a screen (see terms.ts). */
+  readonly show: readonly ListingPart[];
+  /** Where the terms are published, for the record. */
+  readonly url?: string;
+}
+
 export interface ListingSource {
   readonly id: string;
   readonly name: string;
   readonly kind: ListingSourceKind;
   /** Home page of the source, shown for attribution. */
   readonly website?: string;
+  /** What its terms let PROPORA show. Absent: everything the source supplies (a feed licensed for display). */
+  readonly terms?: SourceTerms;
   /**
    * Real listings copied once, on `copiedOn`, as an example selection. They
    * are never updated: the price or availability at the source may have
@@ -72,16 +95,22 @@ export interface Listing {
   readonly externalId: string;
   /** The original listing. Live listings always have one; demo listings never do. */
   readonly url?: string;
+  /** The listing's title as the source writes it. */
   readonly title: string;
-  readonly propertyType: PropertyType;
+  /** Absent when the source does not say, or its terms keep the facts off PROPORA. */
+  readonly propertyType?: PropertyType;
   readonly market: string;
   /** ISO 3166-1 alpha-2. */
   readonly country: string;
   readonly city: string;
   readonly neighborhood?: string;
-  /** Asking price in `currency`. */
-  readonly price: DecimalString;
-  readonly currency: string;
+  /**
+   * Asking price in `currency`. Absent when the source states none or its
+   * terms keep it off PROPORA: never estimated, never taken from another listing.
+   * Read both through `askingPrice()`.
+   */
+  readonly price?: DecimalString;
+  readonly currency?: string;
   readonly areaSqm?: DecimalString;
   /** Room count as the local market counts it (in Bulgaria the living room is a room). */
   readonly rooms?: number;
@@ -109,6 +138,8 @@ export interface Listing {
   readonly listedOn?: IsoDate;
   /** When PROPORA read the listing from the source. */
   readonly retrievedAt: IsoDateTime;
+  /** Parts the source's terms keep off PROPORA: the card says they are at the source, not that they do not exist. */
+  readonly withheld?: readonly ListingPart[];
   /** The same home at other sources, when the evidence shows it is the same (see dedupe.ts). */
   readonly alsoListedAt?: readonly ListingCopy[];
 }
@@ -118,8 +149,13 @@ export interface ListingCopy {
   readonly id: string;
   readonly source: ListingSource;
   readonly url?: string;
-  readonly price: DecimalString;
-  readonly currency: string;
+  readonly price?: DecimalString;
+  readonly currency?: string;
+}
+
+/** The asking price and its currency, only when the listing states both. */
+export function askingPrice(l: { readonly price?: DecimalString; readonly currency?: string }): { readonly amount: DecimalString; readonly currency: string } | undefined {
+  return l.price && l.currency ? { amount: l.price, currency: l.currency } : undefined;
 }
 
 export const BEDROOM_OPTIONS = ['0', '1', '2', '3', '4+'] as const;
@@ -170,6 +206,8 @@ export interface ListingSearchResult {
   readonly items: readonly Listing[];
   /** Currency pairs that had no exchange rate, so their listings could not be compared with the price range. */
   readonly missingRates: readonly string[];
+  /** Listings left out of a price range only because they state no price. */
+  readonly unpriced: number;
 }
 
 /**

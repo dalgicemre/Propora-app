@@ -6,6 +6,7 @@ import type { TFunction } from 'i18next';
 
 import { layoutLabel, type Lang } from '@/features/discover/presentation';
 import { placeName } from '@/features/listings/places';
+import { askingPrice } from '@/features/listings/types';
 import type { Formatters } from '@/hooks/useFormat';
 import { D } from '@/lib/finance';
 
@@ -92,11 +93,13 @@ export function reportText(homes: readonly [ReportHome, ReportHome], t: TFunctio
   const money = (v: string, currency: string) => fmt.money(v, currency, { wholeUnits: true });
   const cell = (key: ReportRowKey, h: ReportHome): string | undefined => {
     switch (key) {
-      case 'price':
-        return money(h.price, h.currency);
+      case 'price': {
+        const asking = askingPrice(h);
+        return asking ? money(asking.amount, asking.currency) : undefined;
+      }
       case 'perSqm': {
         const v = pricePerSqm(h);
-        return v ? money(v, h.currency) : undefined;
+        return v && h.currency ? money(v, h.currency) : undefined;
       }
       case 'area':
         return h.areaSqm ? areaText(h.areaSqm, t, fmt) : undefined;

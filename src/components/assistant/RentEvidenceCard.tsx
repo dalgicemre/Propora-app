@@ -47,7 +47,9 @@ export function RentEvidenceCard({
   const fmt = useFormat();
   const { colors, spacing } = useTheme();
   const evidence = estimateRent(listing, rentals);
-  const money = (v: { toString(): string }) => fmt.money(v.toString(), evidence.kind === 'estimate' ? evidence.currency : listing.currency, { wholeUnits: true });
+  const currency = evidence.kind === 'estimate' ? evidence.currency : listing.currency;
+  // Without a currency (a listing that states no price, and no estimate), amounts are not shown as money.
+  const money = (v: { toString(): string }) => (currency ? fmt.money(v.toString(), currency, { wholeUnits: true }) : v.toString());
   const bedroomsText =
     evidence.basis.bedrooms === undefined
       ? t('assistant.rent.bedroomsAny')
@@ -192,7 +194,7 @@ function YieldsPanel({ listing, evidence }: { readonly listing: Listing; readonl
   const a = useAssistantStore((s) => s.assumptions[listing.id]) ?? {};
   const setAssumption = useAssistantStore((s) => s.setAssumption);
   const currency = listing.currency;
-  const money = (v: { toString(): string }) => fmt.money(v.toString(), currency, { wholeUnits: true });
+  const money = (v: { toString(): string }) => (currency ? fmt.money(v.toString(), currency, { wholeUnits: true }) : v.toString());
 
   const estimated = evidence.kind === 'estimate' ? evidence.monthlyRent.toString() : undefined;
   const rent = a.monthlyRent ?? estimated;
@@ -226,7 +228,7 @@ function YieldsPanel({ listing, evidence }: { readonly listing: Listing; readonl
             emphasis
           />
           <Text variant="caption" color="textTertiary">
-            {t('assistant.yields.grossFormula', { rent: money(y.annualRent), price: money(listing.price) })}
+            {t('assistant.yields.grossFormula', { rent: money(y.annualRent), price: money(listing.price ?? '') })}
           </Text>
           {y.netYield ? (
             <>

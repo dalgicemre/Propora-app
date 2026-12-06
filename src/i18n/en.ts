@@ -583,6 +583,8 @@ export const en = {
     },
     card: {
       noPhoto: 'No photo',
+      photosAtSource: 'Photos are on the listing',
+      moreAtSource: 'Photos and details are on the listing',
       photo: 'Listing photo',
       position: 'Result {{position}}',
       perSqm: '{{value}}/m²',
@@ -919,6 +921,12 @@ export const en = {
     },
   },
   listings: {
+    unpriced_one: '{{count}} home states no price, so it is left out of your price range.',
+    unpriced_other: '{{count}} homes state no price, so they are left out of your price range.',
+    price: {
+      notStated: 'Price not stated',
+      atSource: 'Price on the listing',
+    },
     title: 'Properties for sale',
     modeLabel: 'Listing source',
     modeLive: 'Live listings',

@@ -7,6 +7,7 @@ import { pricePerSqm } from '@/features/listings/filter';
 import { photoFit, photoSource } from '@/features/listings/photo';
 import { useMetroLabel } from '@/features/listings/metro/useMetroLabel';
 import type { Listing } from '@/features/listings/types';
+import { askingPriceText } from '@/features/listings/priceText';
 import { useFormat } from '@/hooks/useFormat';
 import { useTranslation } from '@/i18n';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -35,7 +36,7 @@ export function ListingCard({ listing, onPress }: { readonly listing: Listing; r
   const fmt = useFormat();
   const { colors, spacing } = useTheme();
   const facts = useListingFacts(listing);
-  const price = fmt.money(listing.price, listing.currency, { wholeUnits: true });
+  const price = askingPriceText(listing, fmt, t);
   const perSqm = pricePerSqm(listing);
   const location = [listing.neighborhood, listing.city].filter(Boolean).join(', ');
   const photo = listing.photos[0];
@@ -93,7 +94,7 @@ export function ListingCard({ listing, onPress }: { readonly listing: Listing; r
           </Text>
           {demo ? <Badge label={t('listings.demoBadge')} tone="warning" /> : null}
         </View>
-        {perSqm ? (
+        {perSqm && listing.currency ? (
           <Text variant="caption" color="textSecondary">
             {t('listings.pricePerSqm', { value: fmt.money(perSqm, listing.currency, { wholeUnits: true }) })}
           </Text>

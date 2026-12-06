@@ -31,6 +31,7 @@ import { photoFit, photoSource } from '@/features/listings/photo';
 import { useListing } from '@/features/listings/providers';
 import { useSavedListings } from '@/features/listings/saved';
 import type { Listing } from '@/features/listings/types';
+import { askingPriceText } from '@/features/listings/priceText';
 import { useFormat } from '@/hooks/useFormat';
 import { useTranslation } from '@/i18n';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -67,7 +68,7 @@ function SimilarHomes({ reference, search }: { readonly reference: Listing; read
     if (homes.length) useSeenListings.getState().markSeen(seenIdsOf(homes.map((h) => h.listing)));
   }, [homes]);
 
-  const price = fmt.money(reference.price, reference.currency, { wholeUnits: true });
+  const price = askingPriceText(reference, fmt, t);
   const floor =
     reference.floor === undefined
       ? undefined

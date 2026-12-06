@@ -405,6 +405,11 @@ function ListingSearch() {
                   />
                 </Card>
               ) : null}
+              {search.unpriced ? (
+                <Text variant="caption" color="textTertiary" testID="listings-unpriced">
+                  {t('listings.unpriced', { count: search.unpriced })}
+                </Text>
+              ) : null}
               {search.items.length === 0 ? (
                 <EmptyState
                   icon="search"
